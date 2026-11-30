@@ -363,6 +363,16 @@ const diaCurto=d=>fromIso(d).toLocaleDateString('pt-BR',{weekday:'short',day:'nu
 const quandoGh=g=>g.datas&&g.datas.length?g.datas.map(diaCurto).join(' e '):'semana de '+fmt(g.semana);
 const proxDia=(wd,min=1)=>{let n=((wd-new Date().getDay()+7)%7);if(n<min)n+=7;return n};
 const visivel=t=>!t.feito&&(!t.rec||!t.due||t.due<=iso(dia(2)));
+const DSEM=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const proxOcorr=(dias,hoje)=>{for(let k=hoje?0:1;k<=7;k++){const d=dia(k);if(dias.includes((d.getDay()+6)%7))return iso(d)}return hojeIso()};
+const diasNome=rd=>{const d=[...rd].sort((a,b)=>a-b);
+ if(d.length===7)return'Todo dia';
+ if(d.length===5&&d.join()==='0,1,2,3,4')return'Dias úteis';
+ const nm=i=>DSEM[i];
+ if(d.length===1)return(d[0]>=5?'Todo ':'Toda ')+nm(d[0]);
+ return'Toda '+d.slice(0,-1).map(nm).join(', ')+' e '+nm(d[d.length-1])};
+const horaTxt=(h,p)=>h?fmtH(h):p?{manha:'de manhã',tarde:'à tarde',noite:'à noite'}[p]:'';
+const recTxt=t=>{const b=(t.rd&&t.rd.length)?diasNome(t.rd):recNome(t.rec);const h=horaTxt(t.rh,t.rp);return b+(h?' · '+h:'')};
 const recNome=n=>({1:'Todo dia',7:'Toda semana',14:'A cada 2 semanas',30:'Todo mês',90:'A cada 3 meses',365:'Todo ano'}[n]||`A cada ${n} dias`);
 const fmt=s=>fromIso(s).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}).replace(/\./g,'');
 
@@ -594,6 +604,24 @@ function sugRec(t,frente){
  if(frente==='pets'&&/\b(remedio\w*|comprimido\w*)\b/.test(n))return 30;
  return null;
 }
+const RX_REC_EXPL=/\b(toda|todas|todo|todos|a cada|quinzenal\w*|semanal\w*|mensal\w*|diari\w*|dias uteis|segunda a sexta|seg a sex)\b|\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/;
+function lerRec(texto){
+ const n=norm(texto);
+ if(RX_INC.test(n))return null;
+ let dias=null;
+ if(/\b(dias uteis|dia util|segunda a sexta|seg a sex)\b/.test(n))dias=[0,1,2,3,4];
+ else if(/\b(toda|todas|todo|todos)\b/.test(n)||/\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/.test(n)){
+  const re=new RegExp('\\b('+WD+')s?\\b','g'),set=new Set();let w;
+  while((w=re.exec(n)))set.add(ORD.indexOf(w[1]));
+  if(set.size)dias=[...set].sort((a,b)=>a-b);
+ }
+ let r=null;
+ if(dias)r={n:7,dias};
+ else if(RX_REC_EXPL.test(n)){const k=sugRec(texto,null);if(k)r={n:k,dias:null}}
+ if(!r)return null;
+ const tp=lerTempo(texto);r.hora=tp.hora||'';r.per=tp.hora?'':tp.periodo||'';
+ return r;
+}
 function sugUrg(t,frente){const n=norm(t);
  return (frente==='pets'&&/\b(acab\w*|falt\w*|vomit\w*|nao comeu|nao come|mancando|sangue|receita)\b/.test(n))
   ||/\b(urgente|hoje|ja)\b/.test(n)}
@@ -656,6 +684,18 @@ function recPicker(key,cur){
  const custom=cur&&!base.some(b=>b[0]===cur);
  return`<div class="opts" style="padding:0">${base.map(([n,l])=>`<button type="button" class="chip ${(cur||0)===n?'on':''}" data-rv="${n}">${l}</button>`).join('')}<button type="button" class="chip ${custom||UI.recX===key?'on':''}" data-rv="x">${custom?recNome(cur):'A cada X dias'}</button></div>${UI.recX===key?`<form class="recx" data-recx="1">A cada <input type="number" inputmode="numeric" min="1" max="365" value="${cur||10}" aria-label="Quantidade de dias"> dias <button class="btn small" type="submit">Ok</button></form>`:''}`;
 }
+function recDias(){
+ const rd=D.rd||[];
+ return`<div class="opts" style="padding:0;margin-top:8px" aria-label="Dias da semana">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((l,i)=>`<button type="button" class="chip ${rd.includes(i)?'on':''}" data-rd="${i}" aria-pressed="${rd.includes(i)}">${l}</button>`).join('')}<button type="button" class="chip ${rd.length===5&&rd.join()==='0,1,2,3,4'?'on':''}" data-rdu="1">Dias úteis</button></div>
+ <div class="recx">Horário <input type="time" id="rhIn" value="${D.rh||''}" aria-label="Horário (opcional)"> <button type="button" class="btn small ghost" id="rhClr">Sem horário</button></div>`;
+}
+function bindRecDias(box){
+ const set=(rd)=>{D.lock.rec=true;D.rd=rd.length?rd:null;D.rec=rd.length?7:(D.rec||7);renderSug()};
+ box.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,c=D.rd||[];set(c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b))});
+ const u=box.querySelector('[data-rdu]');if(u)u.onclick=()=>set([0,1,2,3,4]);
+ const h=box.querySelector('#rhIn');if(h)h.oninput=()=>{D.lock.rec=true;D.rh=h.value;D.rp=''};
+ const c=box.querySelector('#rhClr');if(c)c.onclick=()=>{D.lock.rec=true;D.rh='';D.rp='';renderSug()};
+}
 function bindRec(root,key,apply,again){
  root.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{if(b.dataset.rv==='x'){UI.recX=UI.recX===key?null:key;again();return}apply(Number(b.dataset.rv))});
  const f=root.querySelector('[data-recx]');
@@ -663,14 +703,14 @@ function bindRec(root,key,apply,again){
 }
 function setRec(t,n){
  const old={rec:t.rec,due:t.due};
- t.rec=n||null;t.due=n?((t.due&&old.rec)?t.due:hojeIso()):null;
+ t.rec=n||null;delete t.rd;delete t.rh;delete t.rp;t.due=n?((t.due&&old.rec)?t.due:hojeIso()):null;
  UI.recEdit=null;UI.recX=null;save();render();
  toast(n?recNome(n)+'. Entra na fila quando chegar a hora.':'Não repete mais',()=>{t.rec=old.rec;t.due=old.due;save();render()});
 }
 
 /* ---------- Captura ---------- */
 const ehJard=t=>/\b(jardim|jardinagem|grama|gramado|poda\w*|podar|rocar|rocada|cerca\w*|area externa|planta\w*|canteiro\w*|horta|mato|regar|rega|arvore\w*|mangueira|adubo\w*|jardineiro|galho\w*)\b/.test(norm(t));
-const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,rec:null,tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
+const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,rec:null,rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
 let D=novoD();let ULT=null;
 /* ---------- Voz ---------- */
 let DICT=undefined,SEM_LANG=false;
@@ -840,7 +880,8 @@ function sugerir(force){
  const t=D.texto.trim();if(t.length<3){D.frente=null;D.tipo=null;return}
  if(force)D.lock={};
  D.tp=lerTempo(t);D.prod=ehProducao(t);
- if(!D.lock.tipo)D.tipo=sugTipo(t,D.tp,D.prod);
+ const lr=lerRec(t);
+ if(!D.lock.tipo)D.tipo=(lr&&!D.prod)?'tarefa':sugTipo(t,D.tp,D.prod);
  if(D.prod&&D.tipo==='tarefa')D.tipo='fantasma';
  aplicaEv();
  if(!D.lock.frente)D.frente=sugFrente(t);
@@ -848,7 +889,7 @@ function sugerir(force){
  if(!D.lock.tempo)D.tempo=sugTempo(t);
  recalcTarefa();
  if(!D.lock.urgente)D.urgente=sugUrg(t,D.frente);
- if(!D.lock.rec)D.rec=sugRec(t,D.frente);
+ if(!D.lock.rec){D.rec=lr?lr.n:sugRec(t,D.frente);D.rd=lr&&lr.dias?lr.dias:null;D.rh=lr?lr.hora:'';D.rp=lr?lr.per:''}
 }
 function viewAnotar(){
  const el=$('#capSheet');
@@ -890,8 +931,8 @@ function renderSug(){
   ${opts('resp',RESP.map(r=>`<button type="button" class="chip ${r===D.resp?'on':''}" data-set="resp" data-v="${r}">${r}</button>`).join(''))}
   ${field('tempo','Tempo',`<span class="pill">${T(D.tempo).nome}<span class="edit">trocar</span></span>`)}
   ${opts('tempo',TEMPOS.map(t=>`<button type="button" class="chip ${t.id===D.tempo?'on':''}" data-set="tempo" data-v="${t.id}">${t.nome}</button>`).join(''))}
-  ${field('rec','Repetir',`<span class="pill">${D.rec?I.loop.replace('<svg','<svg width="13" height="13"')+recNome(D.rec):'Não repete'}<span class="edit">trocar</span></span>`)}
-  ${D.aberto==='rec'?recPicker('cap',D.rec):''}
+  ${field('rec','Repetir',`<span class="pill">${D.rec?I.loop.replace('<svg','<svg width="13" height="13"')+'Recorrente: '+recTxt(D):'Não repete'}<span class="edit">trocar</span></span>`)}
+  ${D.aberto==='rec'?recPicker('cap',D.rec)+recDias():''}
   ${field('local','Onde',`<span class="pill">${localNome(D.local)}<span class="edit">trocar</span></span>`)}
   ${opts('local',LOCAIS.map(([id,n])=>`<button type="button" class="chip ${D.local===id?'on':''}" data-set="local" data-v="${id}">${n}</button>`).join(''))}
   <div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><label class="k" for="passo" style="width:auto">Próximo passo</label>
@@ -909,7 +950,8 @@ function renderSug(){
  $('#passo').oninput=e=>{D.passo=e.target.value;D.lock.passo=true};
  $('#urgCk').onchange=e=>{D.urgente=e.target.checked;D.lock.urgente=true;renderSug()};
  const jc=$('#jardCk');if(jc)jc.onchange=e=>{D.jard=e.target.checked;D.lock.jard=true;if(!D.lock.resp)D.resp=D.jard?'Equipe':sugResp(D.texto,D.frente);renderSug()};
- bindRec(box,'cap',n=>{D.rec=n||null;D.lock.rec=true;D.aberto=null;UI.recX=null;renderSug()},renderSug);
+ bindRec(box,'cap',n=>{D.rec=n||null;D.rd=null;D.rh='';D.rp='';D.lock.rec=true;D.aberto=null;UI.recX=null;renderSug()},renderSug);
+ bindRecDias(box);
  const lc=$('#listaCk');if(lc)lc.onchange=e=>{D.lista=e.target.checked};
  bindTipo(box);
  $('#salvar').onclick=salvar;
@@ -979,12 +1021,13 @@ function ultBox(){
 }
 function salvar(){
  const t=D.texto.trim();if(!t)return;
- const nova={id:uid(),texto:t.charAt(0).toUpperCase()+t.slice(1),frente:D.frente,resp:D.resp,tempo:D.tempo,passo:(D.passo||'').trim(),gesto:'',parar:'',gargalo:false,equipe:(D.frente==='chacara'&&D.jard)?'jardineiro':'',local:D.local||'casa',urgente:D.urgente,feito:false,criado:Date.now(),rec:D.rec||null,due:D.rec?hojeIso():null,ultimo:null};
+ const nova={id:uid(),texto:t.charAt(0).toUpperCase()+t.slice(1),frente:D.frente,resp:D.resp,tempo:D.tempo,passo:(D.passo||'').trim(),gesto:'',parar:'',gargalo:false,equipe:(D.frente==='chacara'&&D.jard)?'jardineiro':'',local:D.local||'casa',urgente:D.urgente,feito:false,criado:Date.now(),rec:D.rec||null,due:D.rec?((D.rd&&D.rd.length)?proxOcorr(D.rd,true):hojeIso()):null,ultimo:null};
+ if(D.rec&&D.rd&&D.rd.length)nova.rd=D.rd;if(D.rec&&D.rh)nova.rh=D.rh;if(D.rec&&D.rp)nova.rp=D.rp;
  S.tarefas.push(nova);
  let item=null;
  if(D.lista&&/\bcomprar\b/.test(norm(t))){const o=objeto(t,'comprar');if(o){item={id:uid(),texto:o.charAt(0).toUpperCase()+o.slice(1),grupo:['bebe','pets','chacara'].includes(D.frente)?D.frente:'comida',feito:false,canal:D.local==='rua'?'rua':'app',app:D.local==='rua'?'':sugApp(o)};S.compras.unshift(item)}}
  save();D=novoD();render();
- toast(item?'Guardado e na lista de compras':'Guardado em '+F(nova.frente).nome+(nova.rec?' · '+recNome(nova.rec).toLowerCase():''),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
+ toast(item?'Guardado e na lista de compras':'Guardado em '+F(nova.frente).nome+(nova.rec?' · '+recTxt(nova).toLowerCase():''),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
 }
 
 /* ---------- Tempo livre ---------- */
@@ -1024,7 +1067,7 @@ function viewLivre(){
  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{
-   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=iso(dia(t.rec));POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.'};save();viewLivre();return}
+   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=(t.rd&&t.rd.length)?proxOcorr(t.rd,false):iso(dia(t.rec));POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.'};save();viewLivre();return}
    t.feito=true;t.feitoEm=Date.now();POSUNDO=()=>{t.feito=false;save()};
    const n=S.tarefas.filter(x=>x.feito&&x.feitoEm>Date.now()-864e5).length;UI.pos={msg:n>1?`Feito. ${n} hoje, sem pressa.`:'Feito. Uma a menos.'};save();viewLivre()},220)});
  const po=$('#posOutra');if(po)po.onclick=()=>{UI.pos=null;viewLivre();const c=document.querySelector('.task');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})};
@@ -1043,7 +1086,7 @@ function posCard(){
 function cardHtml(t){
  const aberto=UI.recEdit===t.id;
  const recRow=t.rec
-  ?`<div class="recrow"><div class="line"><button type="button" class="cyc" data-recedit="${t.id}" aria-expanded="${aberto}">${I.loop}${recNome(t.rec)}</button>${t.ultimo?`<span class="hint">Última vez: ${fmt(t.ultimo)}</span>`:''}</div>${aberto?recPicker(t.id,t.rec):''}</div>`
+  ?`<div class="recrow"><div class="line"><button type="button" class="cyc" data-recedit="${t.id}" aria-expanded="${aberto}">${I.loop}${recTxt(t)}</button>${t.ultimo?`<span class="hint">Última vez: ${fmt(t.ultimo)}</span>`:''}</div>${aberto?recPicker(t.id,t.rec):''}</div>`
   :`<div class="recrow"><div class="line"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-recedit="${t.id}">Repetir…</button></div>${aberto?recPicker(t.id,0):''}</div>`;
  const acts=t.rec
   ?`<button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-adiar="${t.id}">Adiar</button>`
@@ -1063,7 +1106,7 @@ function abreRotinas(){
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtT">
   <div class="sh-head"><h2 id="rtT" style="margin:0">Rotinas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
   <p class="hint" style="margin:0;font-size:15px">Tudo que se repete. Cada uma entra no Tempo livre 2 dias antes. Toque em Puxar para fazer antes da hora.</p>
-  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recNome(t.rec)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}</div>`).join('')}</div></div>
+  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}</div>`).join('')}</div></div>
   </div></div>`;
  $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
  el.querySelectorAll('[data-pull]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.pull);const old=t.due;t.due=hojeIso();save();abreRotinas();toast('Entrou na fila de hoje',()=>{t.due=old;save();abreRotinas()})});
@@ -1341,7 +1384,7 @@ async function decodifica(txt){
 function resumo(){
  const pend=S.tarefas.filter(visivel);
  let s='Desenrasca · o que está pendente\n';
- FRENTES.forEach(f=>{const ts=pend.filter(t=>t.frente===f.id);if(ts.length)s+=`\n${f.nome.toUpperCase()}\n`+ts.map(t=>`• ${t.texto} (${t.resp}, ${T(t.tempo).nome})${t.rec?' ↻ '+recNome(t.rec):''}${t.urgente?' !':''}`).join('\n')+'\n'});
+ FRENTES.forEach(f=>{const ts=pend.filter(t=>t.frente===f.id);if(ts.length)s+=`\n${f.nome.toUpperCase()}\n`+ts.map(t=>`• ${t.texto} (${t.resp}, ${T(t.tempo).nome})${t.rec?' ↻ '+recTxt(t):''}${t.urgente?' !':''}`).join('\n')+'\n'});
  const fg=fantasmasProx();if(fg.length)s+='\nFANTASMINHAS (não confirmados)\n'+fg.map(g=>`• ${g.titulo}, ${quandoGh(g)}${g.hora?' por volta das '+fmtH(g.hora):''}`).join('\n')+'\n';
  const c=S.compras.filter(i=>!i.feito);if(c.length)s+='\nCOMPRAS\n'+c.map(i=>'• '+i.texto).join('\n')+'\n';
  const ev=S.eventos.filter(e=>e.cal==='casal'&&e.data>=iso(dia(0))&&e.data<=iso(dia(13))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
