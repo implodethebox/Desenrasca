@@ -133,11 +133,47 @@ async function rodaCron(env) {
 }
 
 /* ---------- rotas ---------- */
+
+/* ---------- agenda em formato .ics ---------- */
+const NOMES_CAL = { pessoal: 'Pessoal', trabalho: 'Trabalho', casal: 'Casal', dele: 'Dele' };
+const icsTxt = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function dtUtc(data, hora) { // horário de Brasília (UTC-3, sem horário de verão)
+  const [y, m, d] = data.split('-').map(Number); const [h, mi] = String(hora || '0:0').split(':').map(Number);
+  const x = new Date(Date.UTC(y, m - 1, d, h + 3, mi || 0));
+  return x.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+}
+function montaIcs(eventos, cal) {
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Desenrasca//PT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Desenrasca', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  const agora = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  for (const e of eventos) {
+    if (!e || !e.data || !e.titulo || (cal && e.cal !== cal)) continue;
+    L.push('BEGIN:VEVENT', 'UID:' + String(e.id) + '@desenrasca', 'DTSTAMP:' + agora);
+    if (e.hora) {
+      L.push('DTSTART:' + dtUtc(e.data, e.hora));
+      const fim = e.fim || (() => { const [h, m] = e.hora.split(':').map(Number); return String((h + 1) % 24).padStart(2, '0') + ':' + String(m || 0).padStart(2, '0'); })();
+      L.push('DTEND:' + dtUtc(e.data, fim < e.hora ? '23:59' : fim));
+    } else {
+      const n = new Date(e.data + 'T12:00:00Z'); n.setUTCDate(n.getUTCDate() + 1);
+      L.push('DTSTART;VALUE=DATE:' + e.data.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + n.toISOString().slice(0, 10).replace(/-/g, ''));
+    }
+    L.push('SUMMARY:' + icsTxt(e.titulo), 'CATEGORIES:' + icsTxt(NOMES_CAL[e.cal] || e.cal || ''), 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/') return texto('Desenrasca: servidor de avisos no ar.');
+    /* Calendário para assinar no iPhone / Google Agenda (só leitura). O link leva a chave: não compartilhe. */
+    if (url.pathname === '/agenda.ics' && req.method === 'GET') {
+      if (!env.CHAVE || url.searchParams.get('k') !== env.CHAVE) return texto('Chave incorreta.', 401);
+      const d = (await env.DESENRASCA.get('dados', 'json')) || { data: {} };
+      const cal = url.searchParams.get('cal');
+      return new Response(montaIcs((d.data && d.data.eventos) || [], cal), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-cache', ...CORS } });
+    }
     if (!env.CHAVE || req.headers.get('x-chave') !== env.CHAVE) return texto('Chave incorreta.', 401);
     try {
       if (url.pathname === '/vapid' && req.method === 'GET') return texto((await vapid(env)).pub);

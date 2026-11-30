@@ -1917,7 +1917,10 @@ function dadosCard(){
   return tit+`<p style="margin:0;font-size:15px">Ligado. Tarefas, compras, cardápio, agenda e fichas ficam iguais nos dois aparelhos. Última conferência: ${h}.</p>
   ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
   <p class="hint" style="margin:4px 0 0">Fotos da faxineira, Home e lembretes continuam só em cada aparelho.</p>
-  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>`}
+  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>
+  <div class="eyebrow" style="margin:14px 0 2px">Agendas no Calendário e no Google</div>
+  <p class="hint" style="margin:0 0 6px">Os compromissos do app aparecem sozinhos no calendário do aparelho ou no Google Agenda (só para ver; o que você marca lá não volta para o app). Atualiza em até 1 hora ou mais, conforme o calendário. O link contém a chave: não compartilhe.</p>
+  <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`}
  return tit+`<p class="hint" style="margin:0 0 6px">Use o mesmo endereço e a mesma chave nos dois aparelhos.</p>
   <input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
   <input class="step-input" id="dsChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
@@ -1926,6 +1929,7 @@ function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
+ const cp=g('dsCopia');if(cp)cp.onclick=async()=>{const l=DS.url+'/agenda.ics?k='+encodeURIComponent(DS.chave);try{await navigator.clipboard.writeText(l);msg('Link copiado. No Google Agenda: Outras agendas → Por URL → colar.')}catch(e){msg('Não consegui copiar. Segure o botão Assinar e escolha copiar o endereço.')}};
  const of=g('dsOff');if(of)of.onclick=()=>{DS.on=false;DS.base=null;saveDS();msg('Compartilhamento desligado neste aparelho. Seus dados daqui ficam como estão.')}}
 
 /* ---------- Render ---------- */
