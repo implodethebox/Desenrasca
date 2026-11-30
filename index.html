@@ -1073,6 +1073,7 @@ function viewLivre(){
  const po=$('#posOutra');if(po)po.onclick=()=>{UI.pos=null;viewLivre();const c=document.querySelector('.task');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})};
  const pd=$('#posDepois');if(pd)pd.onclick=()=>{UI.pos=null;viewLivre();toast('Tudo certo. Está tudo guardado.')};
  const pu=$('#posUndo');if(pu)pu.onclick=()=>{if(POSUNDO)POSUNDO();UI.pos=null;viewLivre()};
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delTarefa(b.dataset.del));
  app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.skip);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{UI.pos=null;const old=t.criado;t.criado=Date.now();save();viewLivre();toast('Foi para o fim da fila',()=>{t.criado=old;save();viewLivre()})},220)});
@@ -1082,6 +1083,11 @@ let POSUNDO=null;
 function posCard(){
  return`<div class="card pos"><div><b>${esc(UI.pos.msg)}</b><br><span class="hint">Sem pressa. Quer pegar mais uma?</span></div>
   <div class="acts"><button type="button" class="btn small" id="posOutra">Pegar outra</button><button type="button" class="btn small ghost" id="posDepois">Deixar pra depois</button><button type="button" class="linkbtn" style="font-size:13px" id="posUndo">Desfazer</button></div></div>`;
+}
+function delTarefa(id,depois){
+ const idx=S.tarefas.findIndex(x=>x.id===id);if(idx<0)return;
+ const [t]=S.tarefas.splice(idx,1);UI.recEdit=UI.adiar=null;save();(depois||render)();
+ toast('Apagada: '+(t.texto.length>34?t.texto.slice(0,33)+'…':t.texto),()=>{S.tarefas.splice(Math.min(idx,S.tarefas.length),0,t);save();(depois||render)()});
 }
 function cardHtml(t){
  const aberto=UI.recEdit===t.id;
@@ -1098,6 +1104,7 @@ function cardHtml(t){
     ${t.passo?`<div class="step"><b>Próximo passo</b>${esc(t.passo)}</div>`:''}
     ${recRow}
     <div class="acts">${acts}</div>${adiar}
+    <div style="margin-top:6px"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-del="${t.id}">Apagar</button></div>
    </article>`;
 }
 function abreRotinas(){
@@ -1106,9 +1113,10 @@ function abreRotinas(){
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtT">
   <div class="sh-head"><h2 id="rtT" style="margin:0">Rotinas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
   <p class="hint" style="margin:0;font-size:15px">Tudo que se repete. Cada uma entra no Tempo livre 2 dias antes. Toque em Puxar para fazer antes da hora.</p>
-  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}</div>`).join('')}</div></div>
+  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}<button type="button" class="btn small ghost" data-rdel="${t.id}" aria-label="Apagar ${esc(t.texto)}">Apagar</button></div>`).join('')}</div></div>
   </div></div>`;
  $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
+ el.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>delTarefa(b.dataset.rdel,abreRotinas));
  el.querySelectorAll('[data-pull]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.pull);const old=t.due;t.due=hojeIso();save();abreRotinas();toast('Entrou na fila de hoje',()=>{t.due=old;save();abreRotinas()})});
 }
 
