@@ -722,6 +722,36 @@ try{
   d.onState(e=>{MIC.state=e.state;if(e.state==='idle'){const pl=$('#partial');if(pl)pl.textContent='';MIC.note=notaMic(e.reason)}paintMic()});
  }).catch(()=>{DICT=null});
 }catch(e){DICT=null}
+/* Fora do Claude: usa o reconhecimento de voz do próprio navegador (Safari/Chrome), se existir */
+(function(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR)return;
+ setTimeout(()=>{
+  if(DICT)return;
+  let rec=null,fin=null,ptl=null,stl=null,reason='';
+  const emit=(l,e)=>{(l||[]).forEach(f=>f(e))};
+  const fP=[],fF=[],fS=[];
+  DICT={
+   onPartial:f=>fP.push(f),onFinal:f=>fF.push(f),onState:f=>fS.push(f),
+   stop:()=>{try{rec&&rec.stop()}catch(e){}return Promise.resolve()},
+   start:(o)=>new Promise((ok,no)=>{
+    try{
+     rec=new SR();rec.lang=(o&&o.language)||navigator.language||'pt-BR';rec.interimResults=true;rec.continuous=false;
+     reason='';
+     rec.onstart=()=>emit(fS,{state:'listening'});
+     rec.onresult=ev=>{let fi='',pa='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];(r.isFinal?fi+=r[0].transcript:pa+=r[0].transcript)}
+      if(pa)emit(fP,{text:pa});if(fi)emit(fF,{text:(D.texto?' ':'')+fi.trim()})};
+     rec.onerror=ev=>{reason=ev.error==='not-allowed'||ev.error==='service-not-allowed'?'not_granted':ev.error==='language-not-supported'?'unavailable':'upstream_error'};
+     rec.onend=()=>emit(fS,{state:'idle',reason});
+     rec.start();ok();
+    }catch(e){no({code:'unavailable'})}
+   })
+  };
+  DICT.onPartial(e=>{const pl=$('#partial');if(pl)pl.textContent=e.text||''});
+  DICT.onFinal(e=>aoTexto(e.text));
+  DICT.onState(e=>{MIC.state=e.state;if(e.state==='idle'){const pl=$('#partial');if(pl)pl.textContent='';MIC.note=notaMic(e.reason)}paintMic()});
+ },1500);
+})();
 
 /* ---------- Ler tempo, incerteza e produção na frase ---------- */
 const mondayOf=d=>addD(d,-((fromIso(d).getDay()+6)%7));
