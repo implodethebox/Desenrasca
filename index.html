@@ -1589,7 +1589,7 @@ async function syncPush(force){
   if(r.ok){PUSH.hash=h;PUSH.ult=Date.now();savePush()}
  }catch(e){}}
 let _ps=0;
-function agendaSync(){if(!PUSH.on)return;clearTimeout(_ps);_ps=setTimeout(()=>syncPush(false),4000)}
+function agendaSync(){try{dadosAgenda()}catch(e){}if(!PUSH.on)return;clearTimeout(_ps);_ps=setTimeout(()=>syncPush(false),4000)}
 document.addEventListener('visibilitychange',()=>{if(PUSH.on&&document.hidden)syncPush(false)});
 async function pushAtivar(url,chave){
  url=(url||'').trim().replace(/\/+$/,'');chave=(chave||'').trim();
@@ -1637,6 +1637,7 @@ function pushCard(){
   <input class="step-input" id="pxChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="pxOn">Conectar este aparelho</button></div>`}
 function bindPush(){
+ try{bindDados()}catch(e){}
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  const on=g('pxOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Conectando…';msg(await pushAtivar(g('pxUrl').value,g('pxChave').value))};
  const te=g('pxTeste');if(te)te.onclick=async()=>{te.disabled=true;msg(await pushTeste())};
@@ -1668,6 +1669,7 @@ function notifCard(){
    <p class="hint" style="margin:8px 0 0">${navTxt}${iosNota} ${PUSH.on?'':'Para lembrar com o app fechado, use a Google Agenda, o app Lembretes ou o servidor de avisos abaixo:'}</p>
    <div class="hchips" style="margin-top:6px">${ativos.map(([id,nome])=>`<a class="btn small ghost" target="_blank" rel="noopener" href="${gcalLembrete(id,nome,NOT.j[id].h)}">${fmtH(NOT.j[id].h)} na Google Agenda</a>`).join('')}</div>
    <div class="hchips" style="margin-top:8px">${navBtn}<button type="button" class="btn ghost small" id="nvTest">Ver um exemplo agora</button></div>
+   ${dadosCard()}
    ${pushCard()}
   </div>`:''}</div>`}
 function bindNotif(){
@@ -1763,6 +1765,88 @@ function viewHome(){
  bindNotif();
 }
 
+/* ---------- Compartilhar automático entre os dois aparelhos (servidor próprio) ---------- */
+const DKEY=KEY+'.sync';
+let DS={on:false,url:'',chave:'',base:null,ult:0};
+try{const x=JSON.parse(localStorage.getItem(DKEY));if(x)DS={...DS,...x}}catch(e){}
+const saveDS=()=>{try{localStorage.setItem(DKEY,JSON.stringify(DS))}catch(e){}};
+const DCHAVES=['tarefas','compras','cardapio','equipe','eventos','fantasmas','refs'];
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const ehObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const ehLista=x=>Array.isArray(x)&&x.every(i=>ehObj(i)&&i.id!==undefined);
+/* junta três versões: a base (última sincronizada), a daqui e a do servidor. Quem mudou, vale; se os dois mudaram, vale o daqui. */
+function m3(b,l,r){
+ if(jeq(l,r))return l;if(jeq(l,b))return r;if(jeq(r,b))return l;
+ if(ehObj(l)&&ehObj(r)){const bb=ehObj(b)?b:{},o={};
+  new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const v=m3(bb[k],l[k],r[k]);if(v!==undefined)o[k]=v});return o}
+ if(ehLista(l)&&ehLista(r)){const bb=ehLista(b)?b:[],ids=[];
+  [...l,...r].forEach(i=>{if(!ids.includes(i.id))ids.push(i.id)});
+  const f=(a,id)=>a.find(i=>i.id===id),out=[];
+  ids.forEach(id=>{const bi=f(bb,id),li=f(l,id),ri=f(r,id);
+   if(li&&ri)out.push(m3(bi,li,ri));
+   else if(li){if(!bi||!jeq(li,bi))out.push(li)}   // sumiu no outro aparelho: some aqui, a não ser que eu tenha editado
+   else if(ri){if(!bi||!jeq(ri,bi))out.push(ri)}});
+  return out}
+ return l}
+let _dsBusy=false;
+async function dadosSync(){
+ if(!DS.on||_dsBusy||!DS.url)return;_dsBusy=true;
+ try{
+  for(let t=0;t<3;t++){
+   const g=await fetch(DS.url+'/dados',{headers:{'x-chave':DS.chave}});
+   if(g.status===401){DS.erro='Chave não confere.';saveDS();return}
+   if(!g.ok)throw new Error('servidor');
+   const R=await g.json();
+   const L={};DCHAVES.forEach(k=>{if(S[k]!==undefined)L[k]=S[k]});
+   const B=DS.base||{},rd=R.data||{},M={};
+   DCHAVES.forEach(k=>{const v=m3(B[k],L[k],rd[k]);if(v!==undefined)M[k]=v});
+   if(!R.data||!jeq(M,rd)){
+    const p=await fetch(DS.url+'/dados',{method:'PUT',headers:{'x-chave':DS.chave,'content-type':'application/json'},body:JSON.stringify({ver:R.ver,data:M})});
+    if(p.status===409)continue;
+    if(!p.ok)throw new Error('servidor');
+   }
+   DS.base=JSON.parse(JSON.stringify(M));DS.ult=Date.now();DS.erro='';saveDS();
+   if(!jeq(M,L)){
+    DCHAVES.forEach(k=>{if(M[k]!==undefined)S[k]=M[k]});
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render();
+   }
+   return}
+ }catch(e){DS.erro='Sem conexão com o servidor agora. Tenta de novo sozinho.';saveDS()}
+ finally{_dsBusy=false}}
+let _dt=0;
+const dadosAgenda=()=>{if(!DS.on)return;clearTimeout(_dt);_dt=setTimeout(dadosSync,2000)};
+document.addEventListener('visibilitychange',()=>{if(DS.on&&!document.hidden)dadosSync()});
+setInterval(()=>{if(DS.on&&!document.hidden)dadosSync()},45000);
+window.addEventListener('online',()=>dadosSync());
+async function dadosLigar(url,chave){
+ url=(url||'').trim().replace(/\/+$/,'');chave=(chave||'').trim();
+ if(!url||!chave)return'Preencha o endereço do servidor e a chave.';
+ if(!/^https?:\/\//.test(url))url='https://'+url;
+ try{const r=await fetch(url+'/dados',{headers:{'x-chave':chave}});
+  if(r.status===401)return'A chave não confere com a do servidor.';
+  if(!r.ok)return'Não consegui falar com o servidor. Confira o endereço.';
+ }catch(e){return'Não consegui falar com o servidor. Confira o endereço e a internet.'}
+ DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
+ return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
+function dadosCard(){
+ const tit='<div class="eyebrow" style="margin:14px 0 2px">Compartilhar com o seu marido</div>';
+ if(!FORA_ARTEFATO)return tit+'<p class="hint" style="margin:0">Funciona no app publicado, com o servidor criado.</p>';
+ if(DS.on){const h=DS.ult?new Date(DS.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'ainda não';
+  return tit+`<p style="margin:0;font-size:15px">Ligado. Tarefas, compras, cardápio, agenda e fichas ficam iguais nos dois aparelhos. Última conferência: ${h}.</p>
+  ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
+  <p class="hint" style="margin:4px 0 0">Fotos da faxineira, Home e lembretes continuam só em cada aparelho.</p>
+  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>`}
+ return tit+`<p class="hint" style="margin:0 0 6px">Use o mesmo endereço e a mesma chave nos dois aparelhos.</p>
+  <input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
+  <input class="step-input" id="dsChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
+  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
+function bindDados(){
+ const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
+ const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
+ const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
+ const of=g('dsOff');if(of)of.onclick=()=>{DS.on=false;DS.base=null;saveDS();msg('Compartilhamento desligado neste aparelho. Seus dados daqui ficam como estão.')}}
+
 /* ---------- Render ---------- */
 function render(){renderTabs();paintFaixa();({home:viewHome,livre:viewLivre,agendas:viewAgendas,compras:viewCompras,cola:viewCola,equipe:viewEquipe}[UI.tab]||viewHome)();
  if(UI.anotando){if(!D.texto&&!ULT)fechaAnotar();else viewAnotar()}}
@@ -1771,6 +1855,7 @@ enriquece();
 podaVisto();
 render();
 checkaInicial();
+if(DS.on)setTimeout(dadosSync,800);
 new MutationObserver(()=>{if(ttsState!=='idle')paintOuvir()}).observe(app,{childList:true});
 idb().then(()=>{if(UI.tab==='equipe')viewEquipe()});
 </script>
