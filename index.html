@@ -684,17 +684,18 @@ function recPicker(key,cur){
  const custom=cur&&!base.some(b=>b[0]===cur);
  return`<div class="opts" style="padding:0">${base.map(([n,l])=>`<button type="button" class="chip ${(cur||0)===n?'on':''}" data-rv="${n}">${l}</button>`).join('')}<button type="button" class="chip ${custom||UI.recX===key?'on':''}" data-rv="x">${custom?recNome(cur):'A cada X dias'}</button></div>${UI.recX===key?`<form class="recx" data-recx="1">A cada <input type="number" inputmode="numeric" min="1" max="365" value="${cur||10}" aria-label="Quantidade de dias"> dias <button class="btn small" type="submit">Ok</button></form>`:''}`;
 }
-function recDias(){
- const rd=D.rd||[];
+function recDias(st){
+ st=st||D;const rd=st.rd||[];
  return`<div class="opts" style="padding:0;margin-top:8px" aria-label="Dias da semana">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((l,i)=>`<button type="button" class="chip ${rd.includes(i)?'on':''}" data-rd="${i}" aria-pressed="${rd.includes(i)}">${l}</button>`).join('')}<button type="button" class="chip ${rd.length===5&&rd.join()==='0,1,2,3,4'?'on':''}" data-rdu="1">Dias úteis</button></div>
- <div class="recx">Horário <input type="time" id="rhIn" value="${D.rh||''}" aria-label="Horário (opcional)"> <button type="button" class="btn small ghost" id="rhClr">Sem horário</button></div>`;
+ <div class="recx">Horário <input type="time" id="rhIn" value="${st.rh||''}" aria-label="Horário (opcional)"> <button type="button" class="btn small ghost" id="rhClr">Sem horário</button></div>`;
 }
-function bindRecDias(box){
- const set=(rd)=>{D.lock.rec=true;D.rd=rd.length?rd:null;D.rec=rd.length?7:(D.rec||7);renderSug()};
- box.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,c=D.rd||[];set(c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b))});
+function bindRecDias(box,st,again){
+ st=st||D;again=again||renderSug;const lk=()=>{if(st.lock)st.lock.rec=true};
+ const set=(rd)=>{lk();st.rd=rd.length?rd:null;st.rec=rd.length?7:(st.rec||7);again()};
+ box.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,c=st.rd||[];set(c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b))});
  const u=box.querySelector('[data-rdu]');if(u)u.onclick=()=>set([0,1,2,3,4]);
- const h=box.querySelector('#rhIn');if(h)h.oninput=()=>{D.lock.rec=true;D.rh=h.value;D.rp=''};
- const c=box.querySelector('#rhClr');if(c)c.onclick=()=>{D.lock.rec=true;D.rh='';D.rp='';renderSug()};
+ const h=box.querySelector('#rhIn');if(h)h.oninput=()=>{lk();st.rh=h.value;st.rp=''};
+ const c=box.querySelector('#rhClr');if(c)c.onclick=()=>{lk();st.rh='';st.rp='';again()};
 }
 function bindRec(root,key,apply,again){
  root.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{if(b.dataset.rv==='x'){UI.recX=UI.recX===key?null:key;again();return}apply(Number(b.dataset.rv))});
@@ -1074,6 +1075,7 @@ function viewLivre(){
  const pd=$('#posDepois');if(pd)pd.onclick=()=>{UI.pos=null;viewLivre();toast('Tudo certo. Está tudo guardado.')};
  const pu=$('#posUndo');if(pu)pu.onclick=()=>{if(POSUNDO)POSUNDO();UI.pos=null;viewLivre()};
  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delTarefa(b.dataset.del));
+ app.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=()=>editaTarefa(b.dataset.edit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editaTarefa(b.dataset.edit)}}});
  app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.skip);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{UI.pos=null;const old=t.criado;t.criado=Date.now();save();viewLivre();toast('Foi para o fim da fila',()=>{t.criado=old;save();viewLivre()})},220)});
@@ -1083,6 +1085,54 @@ let POSUNDO=null;
 function posCard(){
  return`<div class="card pos"><div><b>${esc(UI.pos.msg)}</b><br><span class="hint">Sem pressa. Quer pegar mais uma?</span></div>
   <div class="acts"><button type="button" class="btn small" id="posOutra">Pegar outra</button><button type="button" class="btn small ghost" id="posDepois">Deixar pra depois</button><button type="button" class="linkbtn" style="font-size:13px" id="posUndo">Desfazer</button></div></div>`;
+}
+let E=null,E0=null;
+function editaTarefa(id){
+ const t=S.tarefas.find(x=>x.id===id);if(!t)return;
+ E0=JSON.stringify(t);
+ E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||''};
+ UI.recX=null;pintaEdita();
+}
+function pintaEdita(){
+ const el=$('#sheet');if(!E){el.innerHTML='';return}
+ const ch=(k,items,fmt)=>`<div class="opts" style="padding:0">${items.map(([v,l])=>`<button type="button" class="chip ${E[k]===v?'on':''}" data-ek="${k}" data-ev2="${v}" aria-pressed="${E[k]===v}">${l}</button>`).join('')}</div>`;
+ el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="sh-head"><h2 id="edT" style="margin:0">Editar tarefa</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
+  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edTx" style="width:auto">O que é</label><input class="step-input" id="edTx" value="${esc(E.texto)}"></div>
+  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edPasso" style="width:auto">Próximo passo</label><textarea class="step-input" id="edPasso" rows="2">${esc(E.passo)}</textarea></div>
+  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edGesto" style="width:auto">Primeiro gesto</label><input class="step-input" id="edGesto" value="${esc(E.gesto)}"></div>
+  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edParar" style="width:auto">Onde parar</label><input class="step-input" id="edParar" value="${esc(E.parar)}"></div>
+  <div class="eyebrow" style="margin-top:6px">Frente</div>${ch('frente',FRENTES.map(f=>[f.id,f.nome]))}
+  <div class="eyebrow" style="margin-top:6px">Onde</div>${ch('local',LOCAIS)}
+  <div class="eyebrow" style="margin-top:6px">Tempo</div>${ch('tempo',TEMPOS.map(x=>[x.id,x.nome]))}
+  <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,r==='Eu'?'Só minha':r]))}
+  <label class="toggle" style="margin-top:8px"><input type="checkbox" id="edUrg" ${E.urgente?'checked':''}> Urgente</label>
+  <div class="eyebrow" style="margin-top:8px">Repetir${E.rec?': '+esc(recTxt(E)):''}</div>
+  ${recPicker('edit',E.rec)}${E.rec?recDias(E):''}
+  <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" id="edSalva" style="flex:1">Salvar</button><button type="button" class="btn ghost" id="edCancela" style="flex:1">Cancelar</button></div>
+  <div style="margin-top:8px"><button type="button" class="linkbtn" id="edApaga">Apagar esta tarefa</button></div>
+ </div></div>`;
+ const fecha=()=>{E=null;el.innerHTML=''};
+ $('#shX').onclick=$('#edCancela').onclick=fecha;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fecha()};
+ const bind=(id,k)=>{const n=$(id);n.oninput=()=>{E[k]=n.value}};
+ bind('#edTx','texto');bind('#edPasso','passo');bind('#edGesto','gesto');bind('#edParar','parar');
+ $('#edUrg').onchange=e=>{E.urgente=e.target.checked};
+ el.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{E[b.dataset.ek]=b.dataset.ev2;pintaEdita()});
+ bindRec(el,'edit',n=>{E.rec=n||null;E.rd=null;E.rh='';E.rp='';UI.recX=null;pintaEdita()},pintaEdita);
+ bindRecDias(el,E,pintaEdita);
+ $('#edApaga').onclick=()=>{const i=E.id;fecha();delTarefa(i)};
+ $('#edSalva').onclick=()=>{
+  const t=S.tarefas.find(x=>x.id===E.id);if(!t){fecha();return}
+  const tx=(E.texto||'').trim();if(!tx){$('#edTx').focus();toast('Dê um nome curto');return}
+  const velho=JSON.parse(E0),mudouRec=(velho.rec||null)!==E.rec||JSON.stringify(velho.rd||null)!==JSON.stringify(E.rd);
+  Object.assign(t,{texto:tx,passo:(E.passo||'').trim(),gesto:(E.gesto||'').trim(),parar:(E.parar||'').trim(),frente:E.frente,tempo:E.tempo,local:E.local,urgente:E.urgente,resp:E.resp,rec:E.rec});
+  if(E.rec&&E.rd&&E.rd.length)t.rd=E.rd;else delete t.rd;
+  if(E.rec&&E.rh)t.rh=E.rh;else delete t.rh;
+  if(E.rec&&E.rp)t.rp=E.rp;else delete t.rp;
+  if(!E.rec)t.due=null;else if(mudouRec||!t.due)t.due=(E.rd&&E.rd.length)?proxOcorr(E.rd,true):(t.due||hojeIso());
+  const i=t.id;fecha();save();render();
+  toast('Tarefa atualizada',()=>{const x=S.tarefas.findIndex(y=>y.id===i);if(x>=0){S.tarefas[x]=velho;save();render()}});
+ };
 }
 function delTarefa(id,depois){
  const idx=S.tarefas.findIndex(x=>x.id===id);if(idx<0)return;
@@ -1100,11 +1150,11 @@ function cardHtml(t){
  const adiar=t.rec&&UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
  return`<article class="task" data-id="${t.id}">
     <div class="meta">${dot(t.frente)}<span>${F(t.frente).nome}</span><span>·</span><span>${T(t.tempo).nome}</span><span>·</span><span>${esc(t.resp)}</span>${t.urgente?'<span class="urg" style="margin-left:auto">Urgente</span>':''}</div>
-    <h3 class="t">${esc(t.texto)}</h3>
+    <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${esc(t.texto)}</h3>
     ${t.passo?`<div class="step"><b>Próximo passo</b>${esc(t.passo)}</div>`:''}
     ${recRow}
     <div class="acts">${acts}</div>${adiar}
-    <div style="margin-top:6px"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-del="${t.id}">Apagar</button></div>
+    <div style="margin-top:6px;display:flex;gap:16px"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-del="${t.id}">Apagar</button></div>
    </article>`;
 }
 function abreRotinas(){
@@ -1113,9 +1163,10 @@ function abreRotinas(){
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtT">
   <div class="sh-head"><h2 id="rtT" style="margin:0">Rotinas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
   <p class="hint" style="margin:0;font-size:15px">Tudo que se repete. Cada uma entra no Tempo livre 2 dias antes. Toque em Puxar para fazer antes da hora.</p>
-  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}<button type="button" class="btn small ghost" data-rdel="${t.id}" aria-label="Apagar ${esc(t.texto)}">Apagar</button></div>`).join('')}</div></div>
+  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}<button type="button" class="btn small ghost" data-redit="${t.id}" aria-label="Editar ${esc(t.texto)}">Editar</button><button type="button" class="btn small ghost" data-rdel="${t.id}" aria-label="Apagar ${esc(t.texto)}">Apagar</button></div>`).join('')}</div></div>
   </div></div>`;
  $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
+ el.querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>editaTarefa(b.dataset.redit));
  el.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>delTarefa(b.dataset.rdel,abreRotinas));
  el.querySelectorAll('[data-pull]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.pull);const old=t.due;t.due=hojeIso();save();abreRotinas();toast('Entrou na fila de hoje',()=>{t.due=old;save();abreRotinas()})});
 }
@@ -1796,7 +1847,7 @@ function viewHome(){
  const abertas=S.compras.filter(i=>!i.feito).slice(0,4);
  const B={
   urgentes:`<div class="hc"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
-   ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
+   ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
   prox:`<div class="hc"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
    ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}"><span class="tx">${esc(x.t)}</span><span class="w">${x.k==='gh'?(x.w||diaRot(x.d))+' · talvez':diaRot(x.d)+(x.h?', '+fmtH(x.h):'')}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
@@ -1819,7 +1870,7 @@ function viewHome(){
   lembretes:notifCard(),
   frentes:`<div class="stack"><div class="eyebrow">Frentes</div>
    <div class="fronts">${FRENTES.map(f=>{const n=pend.filter(t=>t.frente===f.id).length;return`<button type="button" class="front" data-front="${f.id}">${dot(f.id)}<span class="nm">${f.nome}</span><span class="n">${n}</span></button>`}).join('')}</div></div>`,
-  recentes:recentes.length?`<div class="stack"><div class="eyebrow">Últimas anotações</div><div class="card recent" style="padding-block:8px">${recentes.map(t=>`<div class="it">${dot(t.frente)}<span>${esc(t.texto)}</span><span class="hint">${T(t.tempo).nome}</span></div>`).join('')}</div></div>`:''
+  recentes:recentes.length?`<div class="stack"><div class="eyebrow">Últimas anotações</div><div class="card recent" style="padding-block:8px">${recentes.map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span>${esc(t.texto)}</span><span class="hint">${T(t.tempo).nome}</span></div>`).join('')}</div></div>`:''
  };
  const visiveis=HOME.ordem.filter(id=>!HOME.off[id]);
  app.innerHTML=head()+`<section class="view">
@@ -1842,6 +1893,7 @@ function viewHome(){
  const hr=$('#hrot');if(hr)hr.onclick=abreRotinas;
  app.querySelectorAll('[data-hcola]').forEach(b=>b.onclick=()=>{const r=S.refs.find(x=>x.id===b.dataset.hcola);UI.refCat=r?r.cat:'todas';UI.refQ='';go('cola')});
  app.querySelectorAll('[data-front]').forEach(b=>b.onclick=()=>{UI.fFrente=b.dataset.front;UI.fTempo='todos';UI.fResp='todos';UI.fLocal='todos';go('livre')});
+ app.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=()=>editaTarefa(b.dataset.edit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editaTarefa(b.dataset.edit)}}});
  $('#reset').onclick=()=>{const old=S;S=seed();save();render();toast('Tudo limpo',()=>{S=old;save();render()})};
  bindNotif();
 }
@@ -1910,6 +1962,21 @@ async function dadosLigar(url,chave){
  }catch(e){return'Não consegui falar com o servidor. Confira o endereço e a internet.'}
  DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
  return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
+let GS={est:null,msg:'',carregando:false};
+async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
+const CALS_G=[['casal','Do casal'],['pessoal','Minha pessoal'],['trabalho','Meu trabalho'],['dele','Dele']];
+function googleCard(){
+ const t='<div class="eyebrow" style="margin:14px 0 2px">Google Agenda, nos dois sentidos</div>';
+ if(!GS.est)return t+`<p class="hint" style="margin:0 0 6px">${esc(GS.msg||'O que você marcar no Google aparece aqui e o que marcar aqui vai para o Google.')}</p><div class="hchips"><button type="button" class="btn small" id="gsVer">${GS.carregando?'Abrindo…':'Configurar'}</button></div>`;
+ const e=GS.est;
+ if(!e.configurado)return t+'<p class="hint" style="margin:0">Falta criar as chaves do Google no servidor (veja o passo a passo que mandei no chat).</p><div class="hchips" style="margin-top:6px"><button type="button" class="btn ghost small" id="gsVer">Conferir de novo</button></div>';
+ const opts=sel=>`<option value="">Não sincronizar</option>`+e.contas.flatMap(c=>(e.calendarios[c]||[]).map(k=>{const v=c+'||'+k.id;return`<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(c)} · ${esc(k.nome)}</option>`})).join('');
+ const u=e.ult;
+ return t+`<p class="hint" style="margin:0 0 6px">Contas conectadas: ${e.contas.length?e.contas.map(esc).join(', '):'nenhuma ainda'}.${Object.keys(e.erros||{}).length?' Atenção: '+esc(Object.values(e.erros)[0]):''}</p>
+  <div class="hchips"><input class="step-input" id="gsConta" style="font-size:16px;max-width:9em" placeholder="nome (ex.: eu)" value="${e.contas.length?'':'eu'}" autocapitalize="off"><button type="button" class="btn small" id="gsLiga">Conectar conta Google</button></div>
+  ${e.contas.length?CALS_G.map(([k,n])=>{const m=e.mapa[k];return`<label class="nrow"><span style="flex:1">${n}</span><select class="step-input" data-gm="${k}" style="max-width:55%;font-size:15px">${opts(m?m.conta+'||'+m.calId:'')}</select></label>`}).join('')+`<div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="gsSalva">Salvar e sincronizar</button></div>`:''}
+  ${u?`<p class="hint" style="margin:6px 0 0">Última conferência: ${new Date(u.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. ${u.novosApp||0} novos aqui, ${u.criadosG||0} enviados ao Google.${(u.erros&&u.erros.length)?' Problema: '+esc(u.erros[0]):''}</p>`:''}
+  ${GS.msg?`<p class="hint" style="margin:6px 0 0">${esc(GS.msg)}</p>`:''}`}
 function dadosCard(){
  const tit='<div class="eyebrow" style="margin:14px 0 2px">Compartilhar com o seu marido</div>';
  if(!FORA_ARTEFATO)return tit+'<p class="hint" style="margin:0">Funciona no app publicado, com o servidor criado.</p>';
@@ -1918,7 +1985,8 @@ function dadosCard(){
   ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
   <p class="hint" style="margin:4px 0 0">Fotos da faxineira, Home e lembretes continuam só em cada aparelho.</p>
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>
-  <div class="eyebrow" style="margin:14px 0 2px">Agendas no Calendário e no Google</div>
+  ${googleCard()}
+  <div class="eyebrow" style="margin:14px 0 2px">Só ver as agendas em outro calendário</div>
   <p class="hint" style="margin:0 0 6px">Os compromissos do app aparecem sozinhos no calendário do aparelho ou no Google Agenda (só para ver; o que você marca lá não volta para o app). Atualiza em até 1 hora ou mais, conforme o calendário. O link contém a chave: não compartilhe.</p>
   <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`}
  return tit+`<p class="hint" style="margin:0 0 6px">Use o mesmo endereço e a mesma chave nos dois aparelhos.</p>
@@ -1929,6 +1997,9 @@ function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
+ const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
+ const gl=g('gsLiga');if(gl)gl.onclick=()=>{const c=(g('gsConta').value||'eu').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'')||'eu';window.open(DS.url+'/google/entrar?k='+encodeURIComponent(DS.chave)+'&conta='+encodeURIComponent(c),'_blank');GS.msg='Depois de autorizar no Google, volte aqui e toque em Conferir/Configurar de novo.';GS.est=null;viewHome()};
+ const gsv=g('gsSalva');if(gsv)gsv.onclick=async()=>{const mapa={};document.querySelectorAll('[data-gm]').forEach(sel=>{if(!sel.value)return;const [conta,calId]=sel.value.split('||');mapa[sel.dataset.gm]={conta,calId,nome:sel.options[sel.selectedIndex].text}});gsv.disabled=true;gsv.textContent='Sincronizando…';try{await fetch(DS.url+'/google/mapa',{method:'POST',headers:{'x-chave':DS.chave,'content-type':'application/json'},body:JSON.stringify(mapa)});await fetch(DS.url+'/google/sincronizar',{method:'POST',headers:{'x-chave':DS.chave}});await gEstado();dadosSync()}catch(e){GS.msg='Não deu certo agora. Tente de novo.'}viewHome()};
  const cp=g('dsCopia');if(cp)cp.onclick=async()=>{const l=DS.url+'/agenda.ics?k='+encodeURIComponent(DS.chave);try{await navigator.clipboard.writeText(l);msg('Link copiado. No Google Agenda: Outras agendas → Por URL → colar.')}catch(e){msg('Não consegui copiar. Segure o botão Assinar e escolha copiar o endereço.')}};
  const of=g('dsOff');if(of)of.onclick=()=>{DS.on=false;DS.base=null;saveDS();msg('Compartilhamento desligado neste aparelho. Seus dados daqui ficam como estão.')}}
 

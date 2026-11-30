@@ -162,8 +162,210 @@ function montaIcs(eventos, cal) {
   return L.join('\r\n') + '\r\n';
 }
 
+/* ---------- Google Agenda nos dois sentidos ----------
+   Variáveis extras no Cloudflare: GOOGLE_CLIENT_ID (texto) e GOOGLE_CLIENT_SECRET (secret).
+   Guarda no KV: g:tok:<conta> (acesso de cada conta Google), g:mapa (qual agenda do app = qual agenda do Google), g:sync (vínculo evento do app <-> evento do Google). */
+const TZ = 'America/Sao_Paulo';
+const G_API = 'https://www.googleapis.com/calendar/v3';
+const gPag = (t, c) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:30rem;margin:12vh auto;padding:0 20px;color:#3b362f;background:#ebe5da"><h2>${t}</h2><p>${c}</p>`;
+const redirGoogle = url => url.origin + '/google/volta';
+
+async function gToken(env, conta) {
+  const t = await env.DESENRASCA.get('g:tok:' + conta, 'json');
+  if (!t || !t.refresh) throw new Error('Conta Google "' + conta + '" não conectada.');
+  if (t.acesso && t.exp > Date.now() + 60000) return t.acesso;
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: t.refresh, grant_type: 'refresh_token' }),
+  });
+  const j = await r.json();
+  if (!r.ok || !j.access_token) throw new Error('O Google recusou renovar o acesso de "' + conta + '" (' + (j.error || r.status) + '). Conecte de novo.');
+  t.acesso = j.access_token; t.exp = Date.now() + (j.expires_in || 3600) * 1000;
+  await env.DESENRASCA.put('g:tok:' + conta, JSON.stringify(t));
+  return t.acesso;
+}
+async function gReq(env, conta, path, opt = {}) {
+  const r = await fetch(G_API + path, { ...opt, headers: { authorization: 'Bearer ' + (await gToken(env, conta)), 'content-type': 'application/json' } });
+  if (r.status === 204) return {};
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error('Google ' + r.status + ': ' + ((j.error && j.error.message) || '')); e.status = r.status; throw e; }
+  return j;
+}
+
+const somaD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const hashEv = e => JSON.stringify([e.titulo || '', e.data || '', e.hora || '', e.fim || '']);
+function evParaG(e) {
+  const g = { summary: e.titulo, extendedProperties: { private: { desenrasca: String(e.id) } } };
+  if (e.hora) {
+    let fim = e.fim;
+    if (!fim) { const [h, m] = e.hora.split(':').map(Number); fim = h >= 23 ? '23:59' : String(h + 1).padStart(2, '0') + ':' + String(m || 0).padStart(2, '0'); }
+    if (fim <= e.hora) fim = '23:59';
+    g.start = { dateTime: `${e.data}T${e.hora}:00`, timeZone: TZ };
+    g.end = { dateTime: `${e.data}T${fim}:00`, timeZone: TZ };
+  } else { g.start = { date: e.data }; g.end = { date: somaD(e.data, 1) }; }
+  return g;
+}
+function partesTz(iso) {
+  if (!/(Z|[+-]\d\d:?\d\d)$/i.test(iso)) return { d: iso.slice(0, 10), h: iso.slice(11, 16) }; // sem fuso: já é hora local
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return { d: `${p.year}-${p.month}-${p.day}`, h: `${p.hour}:${p.minute}` };
+}
+function gParaEv(g, cal, id) {
+  const e = { id, cal, titulo: g.summary || '(sem título)', data: '', hora: '', fim: '' };
+  if (g.start && g.start.date) e.data = g.start.date;
+  else if (g.start && g.start.dateTime) {
+    const a = partesTz(g.start.dateTime); e.data = a.d; e.hora = a.h;
+    if (g.end && g.end.dateTime) { const b = partesTz(g.end.dateTime); if (b.d === a.d) e.fim = b.h; }
+  }
+  return e;
+}
+
+async function gListaEventos(env, conta, calId, de, ate) {
+  const out = []; let pag = '';
+  for (let i = 0; i < 6; i++) {
+    const q = new URLSearchParams({ singleEvents: 'true', showDeleted: 'false', maxResults: '250', timeMin: de + 'T00:00:00Z', timeMax: ate + 'T00:00:00Z' });
+    if (pag) q.set('pageToken', pag);
+    const j = await gReq(env, conta, `/calendars/${encodeURIComponent(calId)}/events?` + q);
+    out.push(...(j.items || []).filter(x => x.status !== 'cancelled'));
+    pag = j.nextPageToken; if (!pag) break;
+  }
+  return out;
+}
+
+async function rodaGoogle(env, folga) {
+  const l = await env.DESENRASCA.get('g:lock');
+  if (l && Date.now() - Number(l) < 55000) return { ok: true, ocupado: true };
+  if (folga) { const u = await env.DESENRASCA.get('g:ult', 'json'); if (u && Date.now() - u.ult < folga) return { ok: true, recente: true }; }
+  await env.DESENRASCA.put('g:lock', String(Date.now()), { expirationTtl: 60 });
+  try { return await rodaGoogle2(env); } finally { await env.DESENRASCA.delete('g:lock'); }
+}
+async function rodaGoogle2(env) {
+  const mapa = (await env.DESENRASCA.get('g:mapa', 'json')) || {};
+  const cals = Object.keys(mapa).filter(k => mapa[k] && mapa[k].conta && mapa[k].calId);
+  if (!cals.length) return { ok: true, nada: true };
+  const d0 = (await env.DESENRASCA.get('dados', 'json')) || { ver: 0, data: null };
+  const data = d0.data || {};
+  let eventos = Array.isArray(data.eventos) ? data.eventos.map(e => ({ ...e })) : [];
+  const sync = (await env.DESENRASCA.get('g:sync', 'json')) || {};
+  const hoje = new Date().toISOString().slice(0, 10), de = somaD(hoje, -14), ate = somaD(hoje, 180);
+  const r = { criadosG: 0, alteradosG: 0, apagadosG: 0, novosApp: 0, alteradosApp: 0, apagadosApp: 0, erros: [] };
+  let mudouApp = false;
+
+  for (const cal of cals) {
+    const { conta, calId } = mapa[cal];
+    try {
+      const gs = await gListaEventos(env, conta, calId, de, ate);
+      const porGid = new Map(gs.map(g => [g.id, g]));
+      const gidsVistos = new Set();
+      // 1) eventos do app nesta agenda
+      for (const e of [...eventos].filter(x => x.cal === cal && x.data >= de && x.data <= ate)) {
+        const rec = sync[e.id];
+        if (!rec || rec.calId !== calId || rec.conta !== conta) {
+          const g = await gReq(env, conta, `/calendars/${encodeURIComponent(calId)}/events`, { method: 'POST', body: JSON.stringify(evParaG(e)) });
+          sync[e.id] = { cal, conta, calId, gid: g.id, h: hashEv(e) }; gidsVistos.add(g.id); r.criadosG++; continue;
+        }
+        gidsVistos.add(rec.gid);
+        const g = porGid.get(rec.gid);
+        if (!g) { eventos = eventos.filter(x => x.id !== e.id); delete sync[e.id]; r.apagadosApp++; mudouApp = true; continue; }
+        const hApp = hashEv(e), hG = hashEv(gParaEv(g, cal, e.id));
+        if (hApp === hG) { rec.h = hApp; continue; }
+        if (hApp !== rec.h && hG === rec.h) {
+          await gReq(env, conta, `/calendars/${encodeURIComponent(calId)}/events/${rec.gid}`, { method: 'PATCH', body: JSON.stringify(evParaG(e)) });
+          rec.h = hApp; r.alteradosG++;
+        } else { // o Google mudou (ou os dois mudaram: vale o Google)
+          const n = gParaEv(g, cal, e.id), i = eventos.findIndex(x => x.id === e.id);
+          eventos[i] = { ...eventos[i], titulo: n.titulo, data: n.data, hora: n.hora, fim: n.fim };
+          rec.h = hG; r.alteradosApp++; mudouApp = true;
+        }
+      }
+      // 2) eventos do Google que o app ainda não conhece
+      const conhecidos = new Set(Object.values(sync).filter(x => x.calId === calId && x.conta === conta).map(x => x.gid));
+      for (const g of gs) {
+        if (conhecidos.has(g.id)) continue;
+        const priv = g.extendedProperties && g.extendedProperties.private && g.extendedProperties.private.desenrasca;
+        if (priv && eventos.some(x => String(x.id) === priv)) { sync[priv] = { cal, conta, calId, gid: g.id, h: hashEv(gParaEv(g, cal, priv)) }; continue; }
+        const id = 'g' + g.id, e = gParaEv(g, cal, id);
+        if (!e.data) continue;
+        eventos.push(e); sync[id] = { cal, conta, calId, gid: g.id, h: hashEv(e) }; r.novosApp++; mudouApp = true;
+      }
+      // 3) apagados no app: some do Google
+      for (const [id, rec] of Object.entries(sync)) {
+        if (rec.cal !== cal || rec.calId !== calId) continue;
+        if (!eventos.some(x => x.id === id)) {
+          try { await gReq(env, conta, `/calendars/${encodeURIComponent(calId)}/events/${rec.gid}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404 && e.status !== 410) throw e; }
+          delete sync[id]; r.apagadosG++;
+        }
+      }
+    } catch (e) { r.erros.push(cal + ': ' + (e && e.message ? e.message : e)); }
+  }
+  await env.DESENRASCA.put('g:sync', JSON.stringify(sync));
+  if (mudouApp) {
+    const atual = (await env.DESENRASCA.get('dados', 'json')) || { ver: 0, data: null };
+    if (atual.ver === d0.ver) await env.DESENRASCA.put('dados', JSON.stringify({ ver: atual.ver + 1, data: { ...(atual.data || {}), eventos } }));
+    else r.erros.push('O app mudou durante a conferência; tento de novo no próximo ciclo.');
+  }
+  r.ult = Date.now();
+  await env.DESENRASCA.put('g:ult', JSON.stringify(r));
+  return { ok: !r.erros.length, ...r };
+}
+
+async function rotasGoogle(req, env, url, ctx) {
+  const p = url.pathname;
+  if (p === '/google/entrar') { // abre no navegador: /google/entrar?k=CHAVE&conta=nome
+    if (url.searchParams.get('k') !== env.CHAVE) return new Response(gPag('Chave incorreta', 'Abra o link pelo app.'), { status: 401, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return new Response(gPag('Falta configurar o Google', 'Crie as variáveis GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no Cloudflare.'), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    const conta = (url.searchParams.get('conta') || 'principal').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'principal';
+    const st = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    await env.DESENRASCA.put('g:st:' + st, JSON.stringify({ conta }), { expirationTtl: 600 });
+    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirGoogle(url), response_type: 'code', scope: 'https://www.googleapis.com/auth/calendar', access_type: 'offline', prompt: 'consent', state: st });
+    return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + q, 302);
+  }
+  if (p === '/google/volta') {
+    const st = url.searchParams.get('state'), code = url.searchParams.get('code');
+    const s = st && (await env.DESENRASCA.get('g:st:' + st, 'json'));
+    const h = { 'content-type': 'text/html; charset=utf-8' };
+    if (!s || !code) return new Response(gPag('Não deu certo', 'O Google não confirmou a conexão (' + (url.searchParams.get('error') || 'pedido expirado') + '). Volte ao app e tente de novo.'), { status: 400, headers: h });
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirGoogle(url), grant_type: 'authorization_code' }) });
+    const j = await r.json();
+    if (!r.ok || !j.refresh_token) return new Response(gPag('Não deu certo', 'O Google não entregou o acesso (' + (j.error || r.status) + '). Tente de novo.'), { status: 400, headers: h });
+    await env.DESENRASCA.put('g:tok:' + s.conta, JSON.stringify({ refresh: j.refresh_token, acesso: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }));
+    const contas = (await env.DESENRASCA.get('g:contas', 'json')) || [];
+    if (!contas.includes(s.conta)) { contas.push(s.conta); await env.DESENRASCA.put('g:contas', JSON.stringify(contas)); }
+    await env.DESENRASCA.delete('g:st:' + st);
+    return new Response(gPag('Conta Google conectada ✓', 'Pode fechar esta página e voltar ao Desenrasca.'), { headers: h });
+  }
+  // abaixo, chamadas do app (precisam da chave no cabeçalho)
+  if (req.headers.get('x-chave') !== env.CHAVE) return texto('Chave incorreta.', 401);
+  if (p === '/google/estado' && req.method === 'GET') {
+    const contas = (await env.DESENRASCA.get('g:contas', 'json')) || [], calendarios = {}, erros = {};
+    for (const c of contas) {
+      try { const j = await gReq(env, c, '/users/me/calendarList?minAccessRole=writer'); calendarios[c] = (j.items || []).map(x => ({ id: x.id, nome: x.summaryOverride || x.summary })); }
+      catch (e) { erros[c] = e.message; }
+    }
+    return json({ configurado: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), contas, calendarios, erros, mapa: (await env.DESENRASCA.get('g:mapa', 'json')) || {}, ult: await env.DESENRASCA.get('g:ult', 'json') });
+  }
+  if (p === '/google/mapa' && req.method === 'POST') {
+    const b = await req.json(), mapa = {};
+    for (const k of ['pessoal', 'trabalho', 'casal', 'dele']) { const m = b && b[k]; if (m && m.conta && m.calId) mapa[k] = { conta: String(m.conta), calId: String(m.calId), nome: String(m.nome || '') }; }
+    await env.DESENRASCA.put('g:mapa', JSON.stringify(mapa));
+    return json({ ok: true });
+  }
+  if (p === '/google/sincronizar' && req.method === 'POST') return json(await rodaGoogle(env));
+  if (p === '/google/desconectar' && req.method === 'POST') {
+    const b = await req.json(); const conta = String(b.conta || '');
+    await env.DESENRASCA.delete('g:tok:' + conta);
+    const contas = ((await env.DESENRASCA.get('g:contas', 'json')) || []).filter(c => c !== conta);
+    await env.DESENRASCA.put('g:contas', JSON.stringify(contas));
+    const mapa = (await env.DESENRASCA.get('g:mapa', 'json')) || {};
+    for (const k of Object.keys(mapa)) if (mapa[k].conta === conta) delete mapa[k];
+    await env.DESENRASCA.put('g:mapa', JSON.stringify(mapa));
+    return json({ ok: true });
+  }
+  return null;
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url);
     if (url.pathname === '/') return texto('Desenrasca: servidor de avisos no ar.');
@@ -173,6 +375,11 @@ export default {
       const d = (await env.DESENRASCA.get('dados', 'json')) || { data: {} };
       const cal = url.searchParams.get('cal');
       return new Response(montaIcs((d.data && d.data.eventos) || [], cal), { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-cache', ...CORS } });
+    }
+    if (url.pathname.startsWith('/google/')) {
+      if (!env.CHAVE) return texto('Chave incorreta.', 401);
+      try { const r = await rotasGoogle(req, env, url, ctx); if (r) return r; } catch (e) { return texto('Erro: ' + (e && e.message ? e.message : e), 500); }
+      return texto('Não encontrado.', 404);
     }
     if (!env.CHAVE || req.headers.get('x-chave') !== env.CHAVE) return texto('Chave incorreta.', 401);
     try {
@@ -211,6 +418,7 @@ export default {
         if (Number(b.ver) !== atual.ver) return json(atual, 409);
         const novo = { ver: atual.ver + 1, data: b.data || {} };
         await env.DESENRASCA.put('dados', JSON.stringify(novo));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(rodaGoogle(env, 20000).catch(() => {}));
         return json({ ver: novo.ver });
       }
 
@@ -236,5 +444,6 @@ export default {
 
   async scheduled(evento, env, ctx) {
     ctx.waitUntil(rodaCron(env));
+    ctx.waitUntil(rodaGoogle(env).catch(() => {}));
   },
 };
