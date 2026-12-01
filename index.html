@@ -1251,17 +1251,17 @@ function salvar(){
  if(nova.rec&&D.fim)nova.fim=D.fim;
  if((D.nota||'').trim())nova.nota=D.nota.trim();
  nova.due=D.ini?primeiraOc(nova,D.ini):(nova.rec?recNext(nova,true):null);
- S.tarefas.push(nova);
  let item=null;
  if(D.lista&&/\bcomprar\b/.test(norm(t))){const o=objeto(t,'comprar');if(o){item={id:uid(),texto:o.charAt(0).toUpperCase()+o.slice(1),grupo:['bebe','pets','chacara'].includes(D.frente)?D.frente:'comida',feito:false,canal:D.local==='rua'?'rua':'app',app:D.local==='rua'?'':sugApp(o)};S.compras.unshift(item)}}
+ if(!item)S.tarefas.push(nova);
  save();D=novoD();render();
- toast(item?'Guardado e na lista de compras':'Guardado em '+F(nova.frente).nome+(nova.rec?' · '+recTxt(nova).toLowerCase():(nova.due&&nova.due>hojeIso()?' · '+rotData(nova.due).toLowerCase():'')),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
+ toast(item?'Guardado na lista de compras':nova.rec?'Guardado em Rotinas · '+recTxt(nova).toLowerCase():'Guardado em '+F(nova.frente).nome+((false)?'':(nova.due&&nova.due>hojeIso()?' · '+rotData(nova.due).toLowerCase():'')),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
 }
 
 /* ---------- Tempo livre ---------- */
 const tier=t=>t.urgente?0:(t.rec&&t.due<=hojeIso())?2:!t.rec?3:4;
 function filtradas(){
- return S.tarefas.filter(t=>visivel(t)&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
+ return S.tarefas.filter(t=>!t.rec&&visivel(t)&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
   .sort((a,b)=>tier(a)-tier(b)||(a.rec&&b.rec?a.due.localeCompare(b.due):a.criado-b.criado));
 }
 function viewLivre(){
@@ -1271,7 +1271,8 @@ function viewLivre(){
  const nRot=S.tarefas.filter(t=>t.rec&&!t.feito).length;
  const nAdi=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).length;
  const nSec=(UI.fFrente!=='todos'?1:0)+(UI.fResp!=='todos'?1:0);
- const nTodas=S.tarefas.filter(t=>!t.feito).length;
+ const nTodas=S.tarefas.filter(t=>!t.feito&&!t.rec).length;
+ const nComp=S.compras.filter(c=>!c.feito).length;
  const maisAberto=UI.fMais===true||(nSec>0&&UI.fMais!==false);
  const chips=(key,items)=>items.map(([v,n,extra=''])=>`<button type="button" class="chip ${UI[key]===v?'on':''}" data-f="${key}" data-v="${v}">${extra}${n}</button>`).join('');
  app.innerHTML=head()+`<section class="view">
@@ -1288,6 +1289,7 @@ function viewLivre(){
   ${lista.length>3?`<button type="button" class="btn ghost wide" id="mais">Mais 3</button>`:''}
   ${nAdi?`<button type="button" class="btn ghost wide" id="adiadas">Adiadas <span class="hint">(${nAdi})</span></button>`:''}
   ${nRot?`<button type="button" class="btn ghost wide" id="rotinas">${I.loop.replace('<svg','<svg width="16" height="16"')}Rotinas <span class="hint">(${nRot})</span></button>`:''}
+  ${nComp?`<button type="button" class="btn ghost wide" id="vComp">Há ${nComp} ${nComp===1?'item':'itens'} para comprar</button>`:''}
   ${bannerGh()}
   ${agendaBox('Consulta, vacina ou reunião com hora marcada? Isso mora nas agendas.')}
  </section>`;
@@ -1295,6 +1297,7 @@ function viewLivre(){
  const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
  const m=$('#mais');if(m)m.onclick=()=>{UI.offset+=3;viewLivre()};
  app.querySelectorAll('.vtodas').forEach(b=>b.onclick=abreTodas);
+ const vc=$('#vComp');if(vc)vc.onclick=()=>go('compras');
  app.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{const k=b.dataset.nota;UI.notaAb=UI.notaAb||{};UI.notaAb[k]=!UI.notaAb[k];viewLivre()});
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
  app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));if(t.rec&&t.rd&&t.rd.length)t.due=proxDiaSem(t.rd,t.due,true);UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
@@ -1393,7 +1396,7 @@ function cardHtml(t){
 }
 function abreTodas(){
  const hj=hojeIso();
- const l=S.tarefas.filter(t=>!t.feito).sort((a,b)=>(a.urgente?0:1)-(b.urgente?0:1)||(a.due||'').localeCompare(b.due||'')||a.criado-b.criado);
+ const l=S.tarefas.filter(t=>!t.feito&&!t.rec).sort((a,b)=>(a.urgente?0:1)-(b.urgente?0:1)||(a.due||'').localeCompare(b.due||'')||a.criado-b.criado);
  const el=$('#sheet');
  const quando=t=>t.rec?recTxt(t)+(t.due>hj?' · volta em '+fmt(t.due):''):(t.due&&t.due>hj?'para '+fmt(t.due):'');
  const grupo=FRENTES.map(f=>{const ts=l.filter(t=>t.frente===f.id);return ts.length?`<div class="gtit">${esc(f.nome)}</div><div class="list">${ts.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}${t.urgente?' <span class="bd urgb">Urgente</span>':''}<small>${esc(localNome(localDe(t)))}${quando(t)?' · '+esc(quando(t)):''}</small></span><button type="button" class="btn small ghost" data-tedit="${t.id}" aria-label="Editar ${esc(t.texto)}">Editar</button></div>`).join('')}</div>`:''}).join('');
