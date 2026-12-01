@@ -2238,7 +2238,12 @@ async function dadosLigar(url,chave){
   if(!r.ok)return'Não consegui falar com o servidor. Confira o endereço.';
  }catch(e){return'Não consegui falar com o servidor. Confira o endereço e a internet.'}
  DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
- return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
+ return DS.erro||'Pronto: o que um anota aparece no outro sozinho.'}
+const b64u=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4)))));
+const conviteLink=()=>APP_URL.replace(/#.*$/,'')+'#convite='+b64u({u:DS.url,k:DS.chave});
+function leConvite(txt){const m=String(txt||'').match(/convite=([A-Za-z0-9_-]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;try{const o=b64d(m[1]);return o&&o.u&&o.k?{url:o.u,chave:o.k}:null}catch(e){return null}}
+async function entraConvite(txt){const c=leConvite(txt);if(!c)return'Não reconheci esse convite. Peça para copiar de novo.';return dadosLigar(c.url,c.chave)}
 let GS={est:null,msg:'',carregando:false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
@@ -2263,16 +2268,20 @@ function dadosCard(){
   return tit+`<p style="margin:0;font-size:15px">Ligado. Conferido: ${h}.</p>
   ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>
+  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small ghost" id="dsConv">Copiar convite para o Pedro</button></div>
   ${googleCard()}
   <div class="eyebrow" style="margin:14px 0 2px">Ver em outro calendário</div>
   <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`}
- return tit+`<input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
+ return tit+`<input class="step-input" id="dsConvIn" style="font-size:16px;margin-bottom:6px" placeholder="Colar o convite aqui" autocapitalize="off" autocorrect="off"><div class="hchips" style="margin-bottom:10px"><button type="button" class="btn small" id="dsConvOk">Entrar com convite</button></div>
+  <input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
   <input class="step-input" id="dsChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
 function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
+ const cv=g('dsConv');if(cv)cv.onclick=async()=>{const l=conviteLink();try{await navigator.clipboard.writeText(l);msg('Convite copiado. Mande para o Pedro por mensagem e peça para colar em Home, Ajustes, Compartilhar entre aparelhos.')}catch(e){msg('Não consegui copiar sozinho. Tente de novo.')}};
+ const co=g('dsConvOk');if(co)co.onclick=async()=>{co.disabled=true;co.textContent='Entrando…';msg(await entraConvite(g('dsConvIn').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
  const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
  const gl=g('gsLiga');if(gl)gl.onclick=()=>{const c=(g('gsConta').value||'eu').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'')||'eu';window.open(DS.url+'/google/entrar?k='+encodeURIComponent(DS.chave)+'&conta='+encodeURIComponent(c),'_blank');GS.msg='Depois de autorizar no Google, volte aqui e toque em Conferir/Configurar de novo.';GS.est=null;viewHome()};
@@ -2287,6 +2296,8 @@ if(FORA_ARTEFATO&&'serviceWorker' in navigator)window.addEventListener('load',()
 enriquece();
 podaVisto();
 render();
+if(/convite=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(!DS.on)entraConvite(h).then(m=>{toast(m);try{viewHome()}catch(e){}})}
 checkaInicial();
 if(DS.on)setTimeout(dadosSync,800);
 new MutationObserver(()=>{if(ttsState!=='idle')paintOuvir()}).observe(app,{childList:true});
