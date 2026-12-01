@@ -252,6 +252,27 @@ nav.tabs svg{width:22px;height:22px}
 .recrow .line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .recx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
 .recx input{width:84px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:15px}
+.onde{background:var(--surface);border-radius:16px;padding:10px 12px;margin:0;gap:8px;align-items:center}
+.onde .lbl{width:68px;font-weight:600;color:var(--fg)}
+.vtl{border:0;background:transparent;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px 0;min-height:40px;align-self:flex-start}
+.dtc{flex:none;width:92px;text-align:left;line-height:1.25}
+.dtc small{color:var(--muted);font-size:12.5px}
+.gtit{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
+#dpSheet .sheet-bg{z-index:70}
+.dpcal{background:var(--surface);border-radius:18px;padding:10px 10px 12px}
+.dpmh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;text-transform:capitalize}
+.dpnav{border:0;background:transparent;font-size:24px;width:44px;height:44px;border-radius:50%;color:var(--fg)}
+.dpnav:disabled{opacity:.25}
+.dpg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dpw span{font-size:12px;color:var(--muted);padding:4px 0}
+.dpd{border:0;background:transparent;border-radius:50%;aspect-ratio:1;min-height:38px;font-size:15px;color:var(--fg);padding:0}
+.dpd.hj{box-shadow:inset 0 0 0 1px var(--lav-ink)}
+.dpd.on{background:var(--btn);color:var(--btn-fg);box-shadow:none}
+.dpd:disabled{opacity:.28}
+.dpres{background:color-mix(in srgb,var(--lav) 24%,transparent);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5}
+.dpres b{font-weight:600}
+.dperr{color:var(--terra-ink);font-size:13.5px}
+.dpsel{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:15px}
 .adiar{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)}
 .adiar .opts{padding:0}
 .rot{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
@@ -293,6 +314,15 @@ nav.tabs svg{width:22px;height:22px}
 .ref .rt{white-space:pre-line;font-size:16.5px;line-height:1.55;margin:0}
 .ref .ra{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px;padding-top:4px}
 .ref textarea,.ref input.rin,.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5}
+.ref.cp{padding:0;gap:0;overflow:hidden}
+.ref .rhd{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:14px 16px;min-height:64px;color:inherit}
+.ref .rhd .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ref .rhd h3{font-size:19px}
+.ref .rhd .pv{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref .rhd .cv{flex:none;color:var(--muted);transition:transform .2s}
+.ref.open .rhd .cv{transform:rotate(180deg)}
+.ref .rbody{display:flex;flex-direction:column;gap:8px;padding:0 16px 14px;border-top:1px solid var(--line);padding-top:12px}
+.ref mark{background:color-mix(in srgb,var(--ocre) 35%,transparent);color:inherit;border-radius:4px;padding:0 2px}
 .ref textarea{min-height:150px;resize:vertical}
 .ouv{display:inline-flex;gap:14px;align-items:center}
 .ouv button,.ouvbtn{border:0;background:none;padding:6px 0;color:var(--mist-ink);font-weight:600;font-size:inherit;display:inline-flex;gap:6px;align-items:center;min-height:36px}
@@ -340,6 +370,7 @@ button,a,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:tra
 <nav class="tabs" aria-label="Seções"><div class="in" id="tabs"></div></nav>
 <div id="sheet"></div>
 <div id="capSheet"></div>
+<div id="dpSheet"></div>
 <button type="button" class="fab" id="fab" aria-label="Anotar rápido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">Desfazer</button></div>
 
@@ -374,6 +405,8 @@ const quandoGh=g=>g.datas&&g.datas.length?g.datas.map(diaCurto).join(' e '):'sem
 const proxDia=(wd,min=1)=>{let n=((wd-new Date().getDay()+7)%7);if(n<min)n+=7;return n};
 const visivel=t=>!t.feito&&(!t.due||t.due<=(t.rec?iso(dia(2)):hojeIso()));
 const DSEM=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const wdIso=s=>(fromIso(s).getDay()+6)%7;
+const proxDiaSem=(rd,base,incl)=>{for(let k=incl?0:1;k<=7;k++){const x=addD(base,k);if(rd.includes(wdIso(x)))return x}return base};
 const proxOcorr=(dias,hoje)=>{for(let k=hoje?0:1;k<=7;k++){const d=dia(k);if(dias.includes((d.getDay()+6)%7))return iso(d)}return hojeIso()};
 const diasNome=rd=>{const d=[...rd].sort((a,b)=>a-b);
  if(d.length===7)return'Todo dia';
@@ -389,7 +422,7 @@ const recBase=t=>{
  if(t.rk==='ano'){const [m,d]=String(t.rv).split('-').map(Number);return`Todo ano, ${d} de ${MESES[m-1]}`}
  if(t.rd&&t.rd.length)return diasNome(t.rd);
  return recNome(t.rec)};
-const recTxt=t=>{const h=horaTxt(t.rh,t.rp);return recBase(t)+(h?' · '+h:'')};
+const recTxt=t=>{const h=horaTxt(t.rh,t.rp);return recBase(t)+(h?' · '+h:'')+(t.fim?' · até '+fmt(t.fim):'')};
 /* contas de calendário das recorrências (dia do mês, data do ano, meses) */
 const ultDia=(y,m)=>new Date(y,m+1,0).getDate();
 const addMeses=(s,k)=>{const d=fromIso(s),x=d.getDate();const t=new Date(d.getFullYear(),d.getMonth()+k,1,12);t.setDate(Math.min(x,ultDia(t.getFullYear(),t.getMonth())));return iso(t)};
@@ -398,7 +431,7 @@ const proxAno=(mm,dd,base,incl)=>{const y0=fromIso(base).getFullYear();for(let i
 /* próxima vez de uma tarefa recorrente. incl=true: a primeira vez (hoje já vale). Senão: depois de concluir. */
 function recNext(t,incl){
  const hj=hojeIso(),base=(t.due&&t.due>hj)?t.due:hj;
- if(t.rd&&t.rd.length)return proxOcorr(t.rd,!!incl);
+ if(t.rd&&t.rd.length)return proxDiaSem(t.rd,base,!!incl);
  if(t.rk==='diames')return proxDiaMes(+t.rv,base,!!incl);
  if(t.rk==='ano'){const [m,d]=String(t.rv).split('-').map(Number);return proxAno(m,d,base,!!incl)}
  if(incl)return hj;
@@ -462,10 +495,10 @@ if(!S.limpo){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{agendaSync()}catch(e){}}
 let UI={tab:'home',anotando:false,homeEdit:false,notifOpen:false,notifMsg:'',fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos',comprasCanal:'todos',refCat:'todas',refQ:'',refEdit:null,refNova:false,offset:0,compras:'lista',equipe:'faxineira',calsOn:{pessoal:true,trabalho:true,casal:true,dele:true},agOff:0};
 try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
-if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;
+if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
-function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
+function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
 
 /* fotos em IndexedDB (cabem mais que no localStorage) */
 const fotoCache={};
@@ -718,10 +751,11 @@ function abreMais(){
  const el=$('#sheet');
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sh-head"><h2 id="shT" style="margin:0">Mais</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
-  <div class="stack">${MAIS.map(([id,n,d])=>`<button type="button" class="front" data-mais="${id}" style="width:100%;text-align:left;gap:14px;min-height:64px;${UI.tab===id?'outline:2px solid var(--line)':''}"><span style="display:grid;place-items:center;width:28px;flex:none">${I[id]}</span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:17px">${n}</span><span class="hint">${d}</span></span></button>`).join('')}</div></div></div>`;
+  <div class="stack">${MAIS.map(([id,n,d])=>`<button type="button" class="front" data-mais="${id}" style="width:100%;text-align:left;gap:14px;min-height:64px;${UI.tab===id?'outline:2px solid var(--line)':''}"><span style="display:grid;place-items:center;width:28px;flex:none">${I[id]}</span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:17px">${n}</span><span class="hint">${d}</span></span></button>`).join('')}<button type="button" class="front" id="maisAj" style="width:100%;text-align:left;gap:14px;min-height:56px"><span style="display:grid;place-items:center;width:28px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:16px">Ajustes</span><span class="hint">Lembretes inteligentes e começar do zero</span></span></button></div></div></div>`;
  const fecha=()=>{el.innerHTML=''};
  $('#shX').onclick=fecha;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fecha()};
  el.querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>{fecha();go(b.dataset.mais)});
+ $('#maisAj').onclick=()=>{fecha();UI.ajustes=true;UI.notifOpen=true;UI.limpar=false;go('home')};
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;go(b.dataset.tab)});
 app.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();go(g.dataset.goto)}const s=e.target.closest('[data-share]');if(s)abreShare()});
@@ -738,58 +772,126 @@ let toastT,undoFn;
 function toast(msg,undo){clearTimeout(toastT);$('#toastMsg').textContent=msg;undoFn=undo;$('#toastUndo').hidden=!undo;$('#toast').classList.add('show');toastT=setTimeout(()=>$('#toast').classList.remove('show'),4000)}
 $('#toastUndo').onclick=()=>{undoFn&&undoFn();$('#toast').classList.remove('show')};
 
-/* ---------- Recorrência ---------- */
-function recPicker(key,cur,st){
- st=st||{};const rk=st.rk||null,rdOn=!!(st.rd&&st.rd.length);
- const base=[[0,'Não repete'],[7,'Toda semana'],[14,'A cada 2 semanas'],[28,'A cada 4 semanas'],[30,'Todo mês'],[90,'A cada 3 meses']];
- const custom=cur&&!rk&&!rdOn&&!base.some(b=>b[0]===cur);
- const on=(n)=>!rk&&(cur||0)===n&&(n===0||!rdOn||n!==7);
- const ch=(v,l,o)=>`<button type="button" class="chip ${o?'on':''}" data-rv="${v}">${l}</button>`;
- const num=(id,min,max,v,lab)=>`<input type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" aria-label="${lab}" ${id}>`;
- const f=UI.recX;
- const tm=rk==='ano'?String(st.rv).split('-').map(Number):[0,0];
- return`<div class="opts" style="padding:0">${base.map(([n,l])=>ch(n,l,on(n))).join('')}${ch('m6','A cada 6 meses',rk==='mes'&&+st.rv===6)}${ch('dm','Dia do mês…',rk==='diames'||f===key+'|dm')}${ch('ya','Data do ano…',rk==='ano'||f===key+'|ya')}${ch('x',custom?recNome(cur):'A cada X dias',custom||f===key)}</div>`
- +(f===key?`<form class="recx" data-recx="1">A cada <input type="number" inputmode="numeric" min="1" max="365" value="${cur||10}" aria-label="Quantidade de dias"> dias <button class="btn small" type="submit">Ok</button></form>`:'')
- +(f===key+'|dm'?`<form class="recx" data-recdm="1">Todo mês, dia ${num('',1,31,rk==='diames'?st.rv:5,'Dia do mês')} <button class="btn small" type="submit">Ok</button></form>`:'')
- +(f===key+'|ya'?`<form class="recx" data-recya="1">Todo ano em ${num('data-yd',1,31,tm[1]||hojeIso().slice(8)*1,'Dia')} de <select data-ym aria-label="Mês" style="border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:15px">${MESES.map((m,i)=>`<option value="${i+1}" ${(tm[0]||(+hojeIso().slice(5,7)))===i+1?'selected':''}>${m}</option>`).join('')}</select> <button class="btn small" type="submit">Ok</button></form>`:'');
+/* ---------- Data e repetição (estilo TickTick) ---------- */
+const rotData=d=>{if(!d)return'Sem data';const h=hojeIso();if(d===h)return'Hoje';if(d===addD(h,1))return'Amanhã';return fromIso(d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'')};
+const NSEM=i=>(i<5?'Toda ':'Todo ')+['segunda','terça','quarta','quinta','sexta','sábado','domingo'][i];
+function primeiraOc(c,ini){
+ if(!ini)return null;
+ if(c.rd&&c.rd.length)return proxDiaSem(c.rd,ini,true);
+ if(c.rk==='diames')return proxDiaMes(+c.rv,ini,true);
+ if(c.rk==='ano'){const [m,d]=String(c.rv).split('-').map(Number);return proxAno(m,d,ini,true)}
+ return ini}
+function proxPrev(c,p){
+ if(c.rd&&c.rd.length)return proxDiaSem(c.rd,p,false);
+ if(c.rk==='diames')return proxDiaMes(+c.rv,p,false);
+ if(c.rk==='ano'){const [m,d]=String(c.rv).split('-').map(Number);return proxAno(m,d,p,false)}
+ if(c.rk==='mes')return addMeses(p,+c.rv);
+ return addD(p,c.rec)}
+function aplicaCfg(t,c){
+ t.rec=c.rec||null;['rk','rv','rd','rh','rp','fim'].forEach(k=>delete t[k]);
+ if(c.rec){if(c.rk){t.rk=c.rk;t.rv=c.rv}if(c.rd&&c.rd.length)t.rd=c.rd;if(c.rh)t.rh=c.rh;if(c.rp)t.rp=c.rp;if(c.fim)t.fim=c.fim}
+ t.due=c.due||null}
+const dpPill=(x,dt)=>(x.rec?I.loop.replace('<svg','<svg width="13" height="13"'):'')+esc(rotData(dt)+(x.rec?' · '+recTxt(x):' · Não repete'));
+function modoDe(c){
+ if(!c.rec)return'nao';
+ if(c.rd&&c.rd.length)return c.rd.length===1?'sem':'dias';
+ if(c.rk==='diames')return'mes';if(c.rk==='ano')return'ano';
+ if(c.rk==='mes')return +c.rv===3?'mes3':+c.rv===6?'mes6':'custom';
+ const n=c.rec;return n===1?'dia':n===7?'sem':n===14?'sem2':n===28?'sem4':'custom'}
+let DP=null;
+function abreDP(cfg,onOk){
+ let ini=cfg.ini||'';if(!ini&&cfg.rec)ini=hojeIso();
+ const base=ini||hojeIso(),modo=modoDe(cfg);let n=10,un='dias';
+ if(modo==='custom'){if(cfg.rk==='mes'){n=+cfg.rv;un='meses'}else if(cfg.rec%7===0){n=cfg.rec/7;un='semanas'}else n=cfg.rec}
+ DP={ini,mes:base.slice(0,8)+'01',modo,rd:cfg.rd&&cfg.rd.length>1?[...cfg.rd]:[wdIso(base)],dm:cfg.rk==='diames'?+cfg.rv:+base.slice(8),dmMan:cfg.rk==='diames',ano:cfg.rk==='ano'?String(cfg.rv):base.slice(5),anoMan:cfg.rk==='ano',n,un,rh:cfg.rh||'',rp:cfg.rp||'',fim:cfg.fim||'',fimOn:!!cfg.fim,onOk,erro:''};
+ pintaDP()}
+function cfgDeDP(){
+ const p=DP,base=p.ini||hojeIso(),c={ini:p.ini,rec:null,rk:null,rv:null,rd:null,rh:'',rp:'',fim:''};
+ switch(p.modo){
+  case'dia':c.rec=1;break;
+  case'sem':c.rec=7;c.rd=[wdIso(base)];break;
+  case'sem2':c.rec=14;break;case'sem4':c.rec=28;break;
+  case'dias':c.rec=7;c.rd=[...p.rd].sort((a,b)=>a-b);if(!c.rd.length)c.rd=[wdIso(base)];break;
+  case'mes':c.rec=30;c.rk='diames';c.rv=Math.max(1,Math.min(31,+p.dm||1));break;
+  case'mes3':c.rec=90;c.rk='mes';c.rv=3;break;
+  case'mes6':c.rec=180;c.rk='mes';c.rv=6;break;
+  case'ano':c.rec=365;c.rk='ano';c.rv=p.ano;break;
+  case'custom':{const n=Math.max(1,Math.min(999,parseInt(p.n,10)||1));if(p.un==='meses'){c.rec=n*30;c.rk='mes';c.rv=n}else c.rec=p.un==='semanas'?n*7:n}}
+ if(c.rec){c.rh=p.rh;c.rp=p.rh?'':p.rp;if(p.fimOn&&p.fim)c.fim=p.fim}
+ c.due=p.ini?primeiraOc(c,p.ini):null;return c}
+function resumoDP(){
+ const p=DP,c=cfgDeDP();
+ if(!p.ini)return'<b>Sem data.</b> A tarefa fica na fila agora, sem prazo.';
+ if(!c.rec)return`<b>Uma vez</b>, ${esc(rotData(p.ini).toLowerCase())}.`;
+ const l=[c.due];while(l.length<3){const n=proxPrev(c,l[l.length-1]);if(c.fim&&n>c.fim)break;l.push(n)}
+ return`<b>${esc(recTxt(c))}</b><br>Primeira vez: ${esc(rotData(c.due).toLowerCase())}.${l.length>1?' Depois: '+l.slice(1).map(fmt).join(', ')+'.':''}${c.fim&&l.length<3?' Depois disso, termina.':''}`}
+function syncDP(){const p=DP;if(p.ini){if(!p.dmMan)p.dm=+p.ini.slice(8);if(!p.anoMan)p.ano=p.ini.slice(5);p.mes=p.ini.slice(0,8)+'01'}}
+function fechaDP(){DP=null;$('#dpSheet').innerHTML=''}
+function pintaDP(){
+ const el=$('#dpSheet'),p=DP;if(!p){el.innerHTML='';return}
+ const old=el.querySelector('.sheet'),sc=old?old.scrollTop:0;
+ const hj=hojeIso(),base=p.ini||hj,seg=addD(hj,((7-wdIso(hj))%7)||7);
+ const at=(l,v)=>`<button type="button" class="chip ${p.ini===v?'on':''}" data-dpa="${v}">${l}</button>`;
+ const [ay,am]=p.ano.split('-').map(Number);
+ const modos=[['nao','Não repete'],['dia','Todo dia'],['sem',NSEM(wdIso(base))],['sem2','A cada 2 semanas'],['sem4','A cada 4 semanas'],['mes','Todo mês, dia '+p.dm],['mes3','A cada 3 meses'],['mes6','A cada 6 meses'],['ano',`Todo ano, ${am?+p.ano.slice(3):''} de ${MESES[(+p.ano.slice(0,2))-1]}`],['dias','Dias da semana…'],['custom','Personalizar…']];
+ const m=fromIso(p.mes),y=m.getFullYear(),mo=m.getMonth(),off=(new Date(y,mo,1).getDay()+6)%7,nd=ultDia(y,mo);
+ let cel='';for(let i=0;i<off;i++)cel+='<span></span>';
+ for(let d=1;d<=nd;d++){const x=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');cel+=`<button type="button" class="dpd${x===p.ini?' on':''}${x===hj?' hj':''}" data-dpd="${x}" ${x<hj?'disabled':''} aria-label="${d} de ${MESES[mo]}" aria-pressed="${x===p.ini}">${d}</button>`}
+ const prevOk=p.mes>hj.slice(0,8)+'01';
+ const cal=`<div class="dpcal"><div class="dpmh"><button type="button" class="dpnav" data-dpm="-1" ${prevOk?'':'disabled'} aria-label="Mês anterior">‹</button><b>${MESES[mo]} ${y}</b><button type="button" class="dpnav" data-dpm="1" aria-label="Próximo mês">›</button></div><div class="dpg dpw">${['S','T','Q','Q','S','S','D'].map(l=>`<span>${l}</span>`).join('')}</div><div class="dpg">${cel}</div></div>`;
+ let det='';
+ if(p.modo==='dias')det=`<div class="opts" style="padding:0" aria-label="Dias da semana">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((l,i)=>`<button type="button" class="chip ${p.rd.includes(i)?'on':''}" data-dprd="${i}" aria-pressed="${p.rd.includes(i)}">${l}</button>`).join('')}<button type="button" class="chip ${p.rd.length===5&&[...p.rd].sort().join()==='0,1,2,3,4'?'on':''}" data-dprdu="1">Dias úteis</button></div>`;
+ if(p.modo==='mes')det=`<div class="recx">Todo mês, no dia <input type="number" inputmode="numeric" min="1" max="31" value="${p.dm}" id="dpDm" aria-label="Dia do mês"></div>`;
+ if(p.modo==='ano')det=`<div class="recx">Todo ano em <input type="number" inputmode="numeric" min="1" max="31" value="${+p.ano.slice(3)}" id="dpAd" aria-label="Dia"> de <select class="dpsel" id="dpAm" aria-label="Mês">${MESES.map((x,i)=>`<option value="${i+1}" ${+p.ano.slice(0,2)===i+1?'selected':''}>${x}</option>`).join('')}</select></div>`;
+ if(p.modo==='custom')det=`<div class="recx">A cada <input type="number" inputmode="numeric" min="1" max="999" value="${p.n}" id="dpN" aria-label="Quantidade"> <select class="dpsel" id="dpU" aria-label="Unidade">${['dias','semanas','meses'].map(u=>`<option value="${u}" ${p.un===u?'selected':''}>${u}</option>`).join('')}</select></div>`;
+ const rep=p.modo!=='nao';
+ const extra=rep?`<div class="recx">Horário <input type="time" id="dpRh" value="${p.rh}" aria-label="Horário (opcional)" style="width:auto"> ${p.rh||p.rp?'<button type="button" class="btn small ghost" id="dpRhX">Sem horário</button>':''}${!p.rh&&p.rp?'<span class="hint">'+horaTxt('',p.rp)+'</span>':''}</div>
+  <div class="eyebrow" style="margin-top:6px">Termina</div>
+  <div class="opts" style="padding:0"><button type="button" class="chip ${p.fimOn?'':'on'}" data-dpf="0">Sem fim</button><button type="button" class="chip ${p.fimOn?'on':''}" data-dpf="1">Em uma data</button></div>
+  ${p.fimOn?`<div class="recx" style="margin-top:0">Até <input type="date" id="dpFim" value="${p.fim}" min="${p.ini||hj}" aria-label="Data final" style="width:auto;min-width:150px"></div>`:''}`:'';
+ el.innerHTML=`<div class="sheet-bg" id="dpBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dpT">
+  <div class="sh-head"><h2 id="dpT" style="margin:0">Data e repetição</h2><button type="button" class="x" id="dpX" aria-label="Fechar">×</button></div>
+  <div><div class="eyebrow">Começa em</div><div class="opts" style="padding:6px 0 8px">${at('Hoje',hj)}${at('Amanhã',addD(hj,1))}${at('Semana que vem',seg)}${at('Sem data','')}</div>${cal}</div>
+  <div><div class="eyebrow" style="margin-bottom:6px">Repetir</div><div class="opts" style="padding:0">${modos.map(([v,l])=>`<button type="button" class="chip ${p.modo===v?'on':''}" data-dpmo="${v}">${esc(l)}</button>`).join('')}</div>${det}${extra}</div>
+  <div class="dpres" id="dpRes" aria-live="polite">${resumoDP()}</div>
+  ${p.erro?`<div class="dperr" role="alert">${esc(p.erro)}</div>`:''}
+  <div style="display:flex;gap:10px"><button type="button" class="btn" id="dpOk" style="flex:1">Pronto</button><button type="button" class="btn ghost" id="dpCancel" style="flex:1">Cancelar</button></div>
+  ${p.ini||p.modo!=='nao'?'<div><button type="button" class="linkbtn" id="dpClear">Tirar data e repetição</button></div>':''}
+ </div></div>`;
+ const sh=el.querySelector('.sheet');sh.scrollTop=sc;
+ const re=()=>pintaDP(),up=()=>{const r=$('#dpRes');if(r)r.innerHTML=resumoDP()};
+ $('#dpX').onclick=$('#dpCancel').onclick=fechaDP;$('#dpBg').onclick=e=>{if(e.target.id==='dpBg')fechaDP()};
+ el.querySelectorAll('[data-dpa]').forEach(b=>b.onclick=()=>{p.ini=b.dataset.dpa;if(!p.ini)p.modo='nao';p.erro='';syncDP();re()});
+ el.querySelectorAll('[data-dpd]').forEach(b=>b.onclick=()=>{p.ini=b.dataset.dpd;p.erro='';syncDP();re()});
+ el.querySelectorAll('[data-dpm]').forEach(b=>b.onclick=()=>{p.mes=addMeses(p.mes,+b.dataset.dpm);re()});
+ el.querySelectorAll('[data-dpmo]').forEach(b=>b.onclick=()=>{p.modo=b.dataset.dpmo;if(p.modo!=='nao'&&!p.ini){p.ini=hj;syncDP()}p.erro='';re()});
+ el.querySelectorAll('[data-dprd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dprd;p.rd=p.rd.includes(i)?p.rd.filter(x=>x!==i):[...p.rd,i];if(!p.rd.length)p.rd=[i];re()});
+ const u=el.querySelector('[data-dprdu]');if(u)u.onclick=()=>{p.rd=[0,1,2,3,4];re()};
+ const dm=$('#dpDm');if(dm)dm.oninput=()=>{p.dm=Math.max(1,Math.min(31,parseInt(dm.value,10)||1));p.dmMan=true;up()};
+ const ad=$('#dpAd'),am2=$('#dpAm');
+ const anoUp=()=>{const d=Math.max(1,Math.min(31,parseInt(ad.value,10)||1)),mm=+am2.value;p.ano=String(mm).padStart(2,'0')+'-'+String(d).padStart(2,'0');p.anoMan=true;up()};
+ if(ad){ad.oninput=anoUp;am2.onchange=anoUp}
+ const nn=$('#dpN');if(nn){nn.oninput=()=>{p.n=nn.value;up()};$('#dpU').onchange=e=>{p.un=e.target.value;up()}}
+ const rh=$('#dpRh');if(rh)rh.oninput=()=>{p.rh=rh.value;p.rp='';up()};
+ const rx=$('#dpRhX');if(rx)rx.onclick=()=>{p.rh='';p.rp='';re()};
+ el.querySelectorAll('[data-dpf]').forEach(b=>b.onclick=()=>{p.fimOn=b.dataset.dpf==='1';if(p.fimOn&&!p.fim)p.fim=addMeses(p.ini||hj,3);p.erro='';re()});
+ const fm=$('#dpFim');if(fm)fm.onchange=()=>{p.fim=fm.value;p.erro='';up()};
+ const cl=$('#dpClear');if(cl)cl.onclick=()=>{p.ini='';p.modo='nao';p.fimOn=false;p.fim='';p.rh='';p.rp='';p.erro='';re()};
+ $('#dpOk').onclick=()=>{const c=cfgDeDP();
+  if(c.rec&&p.fimOn&&(!p.fim||(c.due&&p.fim<c.due))){p.erro='A data final precisa ser depois da primeira vez.';re();return}
+  const f=p.onOk;fechaDP();f(c)};
 }
-function recDias(st){
- st=st||D;const rd=st.rd||[];
- return`<div class="opts" style="padding:0;margin-top:8px" aria-label="Dias da semana">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((l,i)=>`<button type="button" class="chip ${rd.includes(i)?'on':''}" data-rd="${i}" aria-pressed="${rd.includes(i)}">${l}</button>`).join('')}<button type="button" class="chip ${rd.length===5&&rd.join()==='0,1,2,3,4'?'on':''}" data-rdu="1">Dias úteis</button></div>
- <div class="recx">Horário <input type="time" id="rhIn" value="${st.rh||''}" aria-label="Horário (opcional)"> <button type="button" class="btn small ghost" id="rhClr">Sem horário</button></div>`;
-}
-function bindRecDias(box,st,again){
- st=st||D;again=again||renderSug;const lk=()=>{if(st.lock)st.lock.rec=true};
- const set=(rd)=>{lk();st.rd=rd.length?rd:null;st.rk=null;st.rv=null;st.rec=rd.length?7:(st.rec||7);if('due' in st&&st.rec)st.due=recNext(st,true);again()};
- box.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,c=st.rd||[];set(c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b))});
- const u=box.querySelector('[data-rdu]');if(u)u.onclick=()=>set([0,1,2,3,4]);
- const h=box.querySelector('#rhIn');if(h)h.oninput=()=>{lk();st.rh=h.value;st.rp=''};
- const c=box.querySelector('#rhClr');if(c)c.onclick=()=>{lk();st.rh='';st.rp='';again()};
-}
-function bindRec(root,key,apply,again){
- root.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const v=b.dataset.rv;
-  if(v==='x'||v==='dm'||v==='ya'){const k=v==='x'?key:key+'|'+v;UI.recX=UI.recX===k?null:k;again();return}
-  if(v==='m6'){apply(180,{rk:'mes',rv:6});return}
-  apply(Number(v))});
- const f=root.querySelector('[data-recx]');
- if(f)f.onsubmit=e=>{e.preventDefault();const v=Math.max(1,Math.min(365,parseInt(f.querySelector('input').value,10)||0));if(v)apply(v)};
- const dm=root.querySelector('[data-recdm]');
- if(dm)dm.onsubmit=e=>{e.preventDefault();const v=parseInt(dm.querySelector('input').value,10);if(v>=1&&v<=31)apply(30,{rk:'diames',rv:v})};
- const ya=root.querySelector('[data-recya]');
- if(ya)ya.onsubmit=e=>{e.preventDefault();const d=parseInt(ya.querySelector('[data-yd]').value,10),m=parseInt(ya.querySelector('[data-ym]').value,10);if(d>=1&&d<=31&&m>=1&&m<=12)apply(365,{rk:'ano',rv:String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')})};
-}
-function setRec(t,n,ex){
- const old={rec:t.rec,due:t.due,rk:t.rk,rv:t.rv,rd:t.rd,rh:t.rh,rp:t.rp};
- t.rec=n||null;delete t.rd;delete t.rh;delete t.rp;delete t.rk;delete t.rv;
- if(n&&ex){t.rk=ex.rk;t.rv=ex.rv}
- t.due=n?(ex?recNext(t,true):((t.due&&old.rec&&!old.rk)?t.due:hojeIso())):(old.rec?null:t.due);
- UI.recEdit=null;UI.recX=null;save();render();
- toast(n?recTxt(t)+'. Entra na fila quando chegar a hora.':'Não repete mais',()=>{t.rec=old.rec;t.due=old.due;['rk','rv','rd','rh','rp'].forEach(k=>{if(old[k]===undefined)delete t[k];else t[k]=old[k]});save();render()});
-}
+function abreDPTarefa(id){
+ const t=S.tarefas.find(x=>x.id===id);if(!t)return;
+ const snap=JSON.stringify(t),hj=hojeIso();
+ abreDP({ini:t.due?(t.due<hj?hj:t.due):'',rec:t.rec,rk:t.rk,rv:t.rv,rd:t.rd,rh:t.rh,rp:t.rp,fim:t.fim},c=>{
+  aplicaCfg(t,c);UI.pos=null;save();render();
+  toast(c.rec?recTxt(t)+'. Primeira vez: '+rotData(c.due).toLowerCase()+'.':(c.due?'Marcada para '+rotData(c.due).toLowerCase()+'.':'Sem data nem repetição.'),()=>{const i=S.tarefas.findIndex(x=>x.id===id);if(i>=0){S.tarefas[i]=JSON.parse(snap);save();render()}})})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dpt]');if(b)abreDPTarefa(b.dataset.dpt)});
 
 /* ---------- Captura ---------- */
 const ehJard=t=>/\b(jardim|jardinagem|grama|gramado|poda\w*|podar|rocar|rocada|cerca\w*|area externa|planta\w*|canteiro\w*|horta|mato|regar|rega|arvore\w*|mangueira|adubo\w*|jardineiro|galho\w*)\b/.test(norm(t));
-const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,rec:null,rk:null,rv:null,rfrase:'',rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
+const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,ini:'',fim:null,rec:null,rk:null,rv:null,rfrase:'',rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
 let D=novoD();let ULT=null;
 /* ---------- Voz ---------- */
 let DICT=undefined,SEM_LANG=false;
@@ -1010,8 +1112,7 @@ function renderSug(){
   ${opts('resp',RESP.map(r=>`<button type="button" class="chip ${r===D.resp?'on':''}" data-set="resp" data-v="${r}">${r}</button>`).join(''))}
   ${field('tempo','Tempo',`<span class="pill">${T(D.tempo).nome}<span class="edit">trocar</span></span>`)}
   ${opts('tempo',TEMPOS.map(t=>`<button type="button" class="chip ${t.id===D.tempo?'on':''}" data-set="tempo" data-v="${t.id}">${t.nome}</button>`).join(''))}
-  ${field('rec','Repetir',`<span class="pill">${D.rec?I.loop.replace('<svg','<svg width="13" height="13"')+'Recorrente: '+recTxt(D):'Não repete'}<span class="edit">trocar</span></span>`)}
-  ${D.aberto==='rec'?recPicker('cap',D.rec,D)+(D.rk?'':recDias()):''}
+  <button type="button" class="row" data-dp="cap"><span class="k">Data e repetição</span><span class="v"><span class="pill">${dpPill(D,D.ini||(D.rec?recNext(D,true):''))}<span class="edit">trocar</span></span></span></button>
   ${field('local','Onde',`<span class="pill">${localNome(D.local)}<span class="edit">trocar</span></span>`)}
   ${opts('local',LOCAIS.map(([id,n])=>`<button type="button" class="chip ${D.local===id?'on':''}" data-set="local" data-v="${id}">${n}</button>`).join(''))}
   <div class="row" style="flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="urgCk" ${D.urgente?'checked':''}> Urgente</label>
@@ -1026,8 +1127,11 @@ function renderSug(){
   renderSug()});
  $('#urgCk').onchange=e=>{D.urgente=e.target.checked;D.lock.urgente=true;renderSug()};
  const jc=$('#jardCk');if(jc)jc.onchange=e=>{D.jard=e.target.checked;D.lock.jard=true;if(!D.lock.resp)D.resp=D.jard?'Equipe':sugResp(D.texto,D.frente);renderSug()};
- bindRec(box,'cap',(n,ex)=>{D.rec=n||null;D.rk=ex?ex.rk:null;D.rv=ex?ex.rv:null;D.rfrase='';D.rd=null;D.rh='';D.rp='';D.lock.rec=true;D.aberto=null;UI.recX=null;renderSug()},renderSug);
- bindRecDias(box);
+ const dpc=box.querySelector('[data-dp="cap"]');if(dpc)dpc.onclick=()=>{
+  const sig=()=>JSON.stringify([D.rec,D.rk,D.rv,D.rd,D.rh,D.rp]),antes=sig();
+  abreDP({ini:D.ini||(D.rec?recNext(D,true):''),rec:D.rec,rk:D.rk,rv:D.rv,rd:D.rd,rh:D.rh,rp:D.rp,fim:D.fim},c=>{
+   Object.assign(D,{ini:c.ini,rec:c.rec,rk:c.rk,rv:c.rv,rd:c.rd,rh:c.rh,rp:c.rp,fim:c.fim||null});
+   if(sig()!==antes){D.lock.rec=true;D.rfrase=''}renderSug()})};
  const lc=$('#listaCk');if(lc)lc.onchange=e=>{D.lista=e.target.checked};
  bindTipo(box);
  $('#salvar').onclick=salvar;
@@ -1101,12 +1205,13 @@ function salvar(){
  const nova={id:uid(),texto:tit.charAt(0).toUpperCase()+tit.slice(1),frente:D.frente,resp:D.resp,tempo:D.tempo,passo:'',gesto:'',parar:'',gargalo:false,equipe:(D.frente==='chacara'&&D.jard)?'jardineiro':'',local:D.local||'casa',urgente:D.urgente,feito:false,criado:Date.now(),rec:D.rec||null,due:null,ultimo:null};
  if(D.rec&&D.rk){nova.rk=D.rk;nova.rv=D.rv}
  if(D.rec&&D.rd&&D.rd.length)nova.rd=D.rd;if(D.rec&&D.rh)nova.rh=D.rh;if(D.rec&&D.rp)nova.rp=D.rp;
- if(nova.rec)nova.due=recNext(nova,true);
+ if(nova.rec&&D.fim)nova.fim=D.fim;
+ nova.due=D.ini?primeiraOc(nova,D.ini):(nova.rec?recNext(nova,true):null);
  S.tarefas.push(nova);
  let item=null;
  if(D.lista&&/\bcomprar\b/.test(norm(t))){const o=objeto(t,'comprar');if(o){item={id:uid(),texto:o.charAt(0).toUpperCase()+o.slice(1),grupo:['bebe','pets','chacara'].includes(D.frente)?D.frente:'comida',feito:false,canal:D.local==='rua'?'rua':'app',app:D.local==='rua'?'':sugApp(o)};S.compras.unshift(item)}}
  save();D=novoD();render();
- toast(item?'Guardado e na lista de compras':'Guardado em '+F(nova.frente).nome+(nova.rec?' · '+recTxt(nova).toLowerCase():''),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
+ toast(item?'Guardado e na lista de compras':'Guardado em '+F(nova.frente).nome+(nova.rec?' · '+recTxt(nova).toLowerCase():(nova.due&&nova.due>hojeIso()?' · '+rotData(nova.due).toLowerCase():'')),()=>{S.tarefas=S.tarefas.filter(x=>x.id!==nova.id);if(item)S.compras=S.compras.filter(x=>x.id!==item.id);save();render()});
 }
 
 /* ---------- Tempo livre ---------- */
@@ -1121,23 +1226,25 @@ function viewLivre(){
  const mostra=lista.slice(UI.offset,UI.offset+3);
  const nRot=S.tarefas.filter(t=>t.rec&&!t.feito).length;
  const nAdi=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).length;
- const nSec=(UI.fLocal!=='todos'?1:0)+(UI.fFrente!=='todos'?1:0);
+ const nSec=UI.fFrente!=='todos'?1:0;
+ const nTodas=S.tarefas.filter(t=>!t.feito).length;
  const maisAberto=UI.fMais===true||(nSec>0&&UI.fMais!==false);
  const chips=(key,items)=>items.map(([v,n,extra=''])=>`<button type="button" class="chip ${UI[key]===v?'on':''}" data-f="${key}" data-v="${v}">${extra}${n}</button>`).join('');
  app.innerHTML=head()+`<section class="view">
   <div><h1>Tenho um tempo <em>livre agora</em></h1><p class="lead">Três de cada vez, com as rotinas que chegaram na hora. Escolha uma e comece.</p></div>
-  <div style="margin:-14px 0 -6px">${ouvirBtn('livre')}</div>
+  <div style="margin:-14px 0 -6px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">${ouvirBtn('livre')}${nTodas?`<button type="button" class="vtl vtodas">Ver todas as tarefas (${nTodas})</button>`:''}</div>
   <div class="filters">
+   <div class="fl onde" role="group" aria-label="Onde estou agora"><span class="lbl">Onde estou</span>${chips('fLocal',[['todos','Qualquer lugar'],['casa','Dentro de casa'],['fora','Área externa'],['rua','Na rua'],['online','App / Online']])}</div>
    <div class="fl"><span class="lbl">Tempo</span>${chips('fTempo',[['todos','Qualquer'],...TEMPOS.map(t=>[t.id,t.nome])])}</div>
    <div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,r==='Eu'?'Só minha':r])])}</div>
    <div class="fl"><button type="button" class="chip mf" id="fmais" aria-expanded="${maisAberto}">${maisAberto?'Menos filtros':'Mais filtros'}${nSec?' · '+nSec:''}</button></div>
-   ${maisAberto?`<div class="fl"><span class="lbl">Onde</span>${chips('fLocal',[['todos','Qualquer lugar'],...LOCAIS.filter(l=>l[0]!=='qualquer').map(l=>[l[0],l[1]])])}</div>
-   <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
+   ${maisAberto?`<div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
   </div>
   ${UI.pos?posCard():''}
   <div class="stack" id="cards">${mostra.length?mostra.map(cardHtml).join(''):`<div class="empty"><div class="big">Nada por aqui.</div>Nenhuma tarefa com esses filtros. Tente “Qualquer” no tempo ou outra frente.</div>`}</div>
   ${lista.length>3?`<button type="button" class="btn ghost wide" id="mais">Ver mais 3 <span class="hint">(${lista.length} no total)</span></button>`:''}
-  ${nAdi?`<button type="button" class="btn ghost wide" id="adiadas">Ver adiadas <span class="hint">(${nAdi})</span></button>`:''}
+  ${nTodas>3?`<button type="button" class="btn ghost wide vtodas">Lista completa <span class="hint">(${nTodas} por fazer)</span></button>`:''}
+  ${nAdi?`<button type="button" class="btn ghost wide" id="adiadas">Ver adiadas e com data <span class="hint">(${nAdi})</span></button>`:''}
   ${nRot?`<button type="button" class="btn ghost wide" id="rotinas">${I.loop.replace('<svg','<svg width="16" height="16"')}Ver rotinas <span class="hint">(${nRot})</span></button>`:''}
   ${bannerGh()}
   ${agendaBox('Consulta, vacina ou reunião com hora marcada? Isso mora nas agendas.')}
@@ -1145,14 +1252,15 @@ function viewLivre(){
  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UI[b.dataset.f]=b.dataset.v;UI.offset=0;UI.pos=null;saveUI();viewLivre()});
  const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
  const m=$('#mais');if(m)m.onclick=()=>{UI.offset+=3;viewLivre()};
- app.querySelectorAll('.task').forEach(card=>{const t=S.tarefas.find(x=>x.id===card.dataset.id);bindRec(card,t.id,(n,ex)=>setRec(t,n,ex),viewLivre)});
- app.querySelectorAll('[data-recedit]').forEach(b=>b.onclick=()=>{UI.recEdit=UI.recEdit===b.dataset.recedit?null:b.dataset.recedit;UI.recX=null;viewLivre()});
+ app.querySelectorAll('.vtodas').forEach(b=>b.onclick=abreTodas);
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
  app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{
-   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=recNext(t,false);POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.',id:t.id};save();viewLivre();return}
+   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=recNext(t,false);
+    if(t.fim&&t.due>t.fim){t.feito=true;t.feitoEm=Date.now();POSUNDO=()=>{t.feito=false;delete t.feitoEm;t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. Essa foi a última vez.'};save();viewLivre();return}
+    POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.',id:t.id};save();viewLivre();return}
    t.feito=true;t.feitoEm=Date.now();POSUNDO=()=>{t.feito=false;save()};
    const n=S.tarefas.filter(x=>x.feito&&x.feitoEm>Date.now()-864e5).length;UI.pos={msg:n>1?`Feito. ${n} hoje, sem pressa.`:'Feito. Uma a menos.'};save();viewLivre()},220)});
  const pdu=$('#posDue');if(pdu)pdu.onchange=()=>{const t=S.tarefas.find(x=>x.id===UI.pos.id);if(t&&pdu.value){t.due=pdu.value;UI.pos.msg='Feito. A próxima volta em '+fmt(t.due)+'.';save();viewLivre()}};
@@ -1177,7 +1285,7 @@ let E=null,E0=null;
 function editaTarefa(id){
  const t=S.tarefas.find(x=>x.id===id);if(!t)return;
  E0=JSON.stringify(t);
- E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rk:t.rk||null,rv:t.rv===undefined?null:t.rv,due:t.due||'',rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||''};
+ E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rk:t.rk||null,rv:t.rv===undefined?null:t.rv,due:t.due||'',rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||'',fim:t.fim||''};
  UI.recX=null;pintaEdita();
 }
 function pintaEdita(){
@@ -1191,9 +1299,7 @@ function pintaEdita(){
   <div class="eyebrow" style="margin-top:6px">Tempo</div>${ch('tempo',TEMPOS.map(x=>[x.id,x.nome]))}
   <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,r==='Eu'?'Só minha':r]))}
   <label class="toggle" style="margin-top:8px"><input type="checkbox" id="edUrg" ${E.urgente?'checked':''}> Urgente</label>
-  <div class="eyebrow" style="margin-top:8px">Repetir${E.rec?': '+esc(recTxt(E)):''}</div>
-  ${recPicker('edit',E.rec,E)}${E.rec&&!E.rk?recDias(E):''}
-  ${E.rec?`<div class="recx">Próxima vez <input type="date" id="edDue" value="${E.due||''}" aria-label="Próxima vez"></div>`:''}
+  <button type="button" class="row" data-dp="ed"><span class="k">Data e repetição</span><span class="v"><span class="pill">${dpPill(E,E.due)}<span class="edit">trocar</span></span></span></button>
   <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" id="edSalva" style="flex:1">Salvar</button><button type="button" class="btn ghost" id="edCancela" style="flex:1">Cancelar</button></div>
   <div style="margin-top:8px"><button type="button" class="linkbtn" id="edApaga">Apagar esta tarefa</button></div>
  </div></div>`;
@@ -1203,9 +1309,9 @@ function pintaEdita(){
  bind('#edTx','texto');
  $('#edUrg').onchange=e=>{E.urgente=e.target.checked};
  el.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{E[b.dataset.ek]=b.dataset.ev2;pintaEdita()});
- const dd=$('#edDue');if(dd)dd.onchange=()=>{E.due=dd.value};
- bindRec(el,'edit',(n,ex)=>{E.rec=n||null;E.rk=ex?ex.rk:null;E.rv=ex?ex.rv:null;E.rd=null;E.rh='';E.rp='';E.due=n?recNext(E,true):'';UI.recX=null;pintaEdita()},pintaEdita);
- bindRecDias(el,E,pintaEdita);
+ el.querySelector('[data-dp="ed"]').onclick=()=>{const hj=hojeIso();
+  abreDP({ini:E.due?(E.due<hj?hj:E.due):'',rec:E.rec,rk:E.rk,rv:E.rv,rd:E.rd,rh:E.rh,rp:E.rp,fim:E.fim},c=>{
+   Object.assign(E,{rec:c.rec,rk:c.rk,rv:c.rv,rd:c.rd,rh:c.rh,rp:c.rp,fim:c.fim||'',due:c.due||''});pintaEdita()})};
  $('#edApaga').onclick=()=>{const i=E.id;fecha();delTarefa(i)};
  $('#edSalva').onclick=()=>{
   const t=S.tarefas.find(x=>x.id===E.id);if(!t){fecha();return}
@@ -1216,7 +1322,8 @@ function pintaEdita(){
   if(E.rec&&E.rh)t.rh=E.rh;else delete t.rh;
   if(E.rec&&E.rp)t.rp=E.rp;else delete t.rp;
   if(E.rec&&E.rk){t.rk=E.rk;t.rv=E.rv}else{delete t.rk;delete t.rv}
-  if(!E.rec){if(velho.rec)t.due=null}else if(E.due&&E.due!==(velho.due||''))t.due=E.due;else if(mudouRec||!t.due)t.due=recNext(t,true);
+  if(E.rec&&E.fim)t.fim=E.fim;else delete t.fim;
+  t.due=E.due||(E.rec?recNext(t,true):null);
   const i=t.id;fecha();save();render();
   toast('Tarefa atualizada',()=>{const x=S.tarefas.findIndex(y=>y.id===i);if(x>=0){S.tarefas[x]=velho;save();render()}});
  };
@@ -1228,25 +1335,36 @@ function delTarefa(id,depois){
 }
 const IRELOGIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function cardHtml(t){
- const aberto=UI.recEdit===t.id;
  const f=F(t.frente);
- const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span><span class="bd">${IRELOGIO}${T(t.tempo).nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-recedit="${t.id}" aria-expanded="${aberto}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>`;
- const painel=aberto?`<div class="recrow">${recPicker(t.id,t.rec||0,t)}${t.ultimo?`<span class="hint">Última vez: ${fmt(t.ultimo)}</span>`:''}</div>`:'';
+ const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span><span class="bd">${IRELOGIO}${T(t.tempo).nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-dpt="${t.id}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>`;
  const adiar=UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
  return`<article class="task" data-id="${t.id}" style="--c:var(--${f.c})">
     <div class="bds">${badges}</div>
     <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${esc(t.texto)}</h3>
-    ${painel}
     <div class="acts"><button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-adiar="${t.id}">Adiar</button></div>${adiar}
-    <div class="qa">${t.rec?'':`<button type="button" class="linkbtn" data-recedit="${t.id}">Repetir…</button>`}<button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>
+    <div class="qa"><button type="button" class="linkbtn" data-dpt="${t.id}">Data e repetição</button><button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>
    </article>`;
+}
+function abreTodas(){
+ const hj=hojeIso();
+ const l=S.tarefas.filter(t=>!t.feito).sort((a,b)=>(a.urgente?0:1)-(b.urgente?0:1)||(a.due||'').localeCompare(b.due||'')||a.criado-b.criado);
+ const el=$('#sheet');
+ const quando=t=>t.rec?recTxt(t)+(t.due>hj?' · volta em '+fmt(t.due):''):(t.due&&t.due>hj?'para '+fmt(t.due):'');
+ const grupo=FRENTES.map(f=>{const ts=l.filter(t=>t.frente===f.id);return ts.length?`<div class="gtit">${esc(f.nome)}</div><div class="list">${ts.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}${t.urgente?' <span class="bd urgb">Urgente</span>':''}<small>${esc(T(t.tempo).nome)} · ${esc(localNome(localDe(t)))}${quando(t)?' · '+esc(quando(t)):''}</small></span><button type="button" class="btn small ghost" data-tedit="${t.id}" aria-label="Editar ${esc(t.texto)}">Editar</button></div>`).join('')}</div>`:''}).join('');
+ el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tdT">
+  <div class="sh-head"><h2 id="tdT" style="margin:0">Todas as tarefas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
+  <p class="hint" style="margin:0;font-size:15px">O panorama inteiro, sem ordem de cobrança. Urgentes primeiro em cada frente.</p>
+  ${l.length?`<div class="card" style="padding-block:6px">${grupo}</div>`:'<div class="empty">Nada por fazer. Está tudo guardado.</div>'}
+ </div></div>`;
+ $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
+ el.querySelectorAll('[data-tedit]').forEach(b=>b.onclick=()=>{el.innerHTML='';editaTarefa(b.dataset.tedit)});
 }
 function abreAdiadas(){
  const l=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).sort((a,b)=>a.due.localeCompare(b.due));
  const el=$('#sheet');
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adT">
-  <div class="sh-head"><h2 id="adT" style="margin:0">Adiadas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
-  <p class="hint" style="margin:0;font-size:15px">Guardadas, sem pressa. Cada uma volta sozinha no dia marcado.</p>
+  <div class="sh-head"><h2 id="adT" style="margin:0">Adiadas e com data</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
+  <p class="hint" style="margin:0;font-size:15px">Guardadas, sem pressa. Cada uma entra na fila sozinha no dia marcado.</p>
   <div class="card" style="padding-block:6px"><div class="list">${l.length?l.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>volta em ${fmt(t.due)}</small></span><button type="button" class="btn small ghost" data-back="${t.id}">Trazer de volta</button></div>`).join(''):'<div class="empty">Nada adiado.</div>'}</div></div>
   </div></div>`;
  $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
@@ -1356,19 +1474,6 @@ function viewAgendas(){
   ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
   <div class="stack">${dias.map(o=>{const d=dia(o),k=iso(d);const gs=S.fantasmas.filter(g=>on[g.cal]&&g.datas.includes(k));const es=evs.filter(e=>e.data===k).sort((a,b)=>(a.hora||'00').localeCompare(b.hora||'00'));const [a,b]=nomeDia(o,d);
    return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
-  <details class="how"><summary>Como ligar com a Google Agenda de verdade</summary><div class="body">
-   <p>Este protótipo roda só no navegador, então ainda não enxerga as contas Google. Por enquanto os compromissos daqui são um espelho que vocês organizam à mão, e cada um tem o botão “Criar na Google Agenda”.</p>
-   <h3>Já dá para fazer hoje</h3>
-   <ol>
-    <li>No Google Agenda, crie a agenda <b>Do casal</b> (Configurações › Adicionar agenda › Criar nova agenda) e compartilhe com ele, com permissão para fazer alterações.</li>
-    <li>Ele compartilha a agenda dele com o seu e-mail pessoal, com “ver todos os detalhes”.</li>
-    <li>Na sua conta de trabalho, compartilhe a agenda com o seu e-mail pessoal. Se for conta de empresa, pode ser que só “livre/ocupado” seja permitido.</li>
-    <li>Use no Google as mesmas cores daqui: lavanda para a pessoal, azul-névoa para o trabalho, sálvia para o casal e terracota para a dele.</li>
-   </ol>
-   <p style="margin-top:10px">Assim, o app do Google no celular já mostra as quatro juntas, cada uma com a sua cor.</p>
-   <h3>Depois, para esta tela mostrar os eventos reais</h3>
-   <p>Há dois caminhos. O primeiro é conectar o Google Agenda aqui no Claude: aí eu consigo ler as quatro agendas e montar esta visão com os eventos de verdade quando vocês pedirem. O segundo é transformar o protótipo num app com login Google, que lê as agendas sozinho. Esse caminho pede um pequeno servidor e a autorização de cada conta.</p>
-  </div></details>
  </section>`;
  app.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const k=b.dataset.cal;on[k]=!on[k];if(!Object.values(on).some(Boolean))on[k]=true;saveUI();viewAgendas()});
  $('#wPrev').onclick=()=>{UI.agOff=Math.max(0,start-7);saveUI();viewAgendas()};
@@ -1420,26 +1525,38 @@ function viewCompras(){
  const body=$('#segBody');
  if(UI.compras==='lista'){
   const comprados=S.compras.filter(i=>i.feito).length;
-  const fc=UI.comprasCanal||'todos';
-  const pass=i=>fc==='todos'||(fc==='app'?canalDe(i)==='app':canalDe(i)==='rua');
-  const linha=i=>`<div class="li ${i.feito?'done':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${esc(i.texto)}${i.feito?'':`<span class="canal"><button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}</span>`}</span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
-  const grupo=(its)=>GRUPOS.map(([g,n])=>{const l=its.filter(i=>i.grupo===g);return l.length||fc==='todos'?`<div class="card" style="padding-block:14px">
-   <div class="tag" style="--c-ink:var(--${F(g).c}-ink);margin-bottom:4px">${n}</div>
-   <div class="list">${l.length?l.map(linha).join(''):'<div class="hint" style="padding:8px 0">Nada faltando.</div>'}</div>
-   ${fc==='todos'?`<form class="add" data-add="${g}"><input id="add-${g}" placeholder="Adicionar item" autocomplete="off"><button class="btn small" type="submit">Pôr</button></form>`:''}
-  </div>`:''}).join('');
-  const abertos=S.compras.filter(i=>!i.feito);
+  const fc=UI.comprasCanal||'todos',fg=UI.comprasGrupo||'todas',ag=!!UI.comprasAgrupa,ad=UI.addGrupo||'comida';
+  const gNome=g=>(GRUPOS.find(x=>x[0]===g)||['','Casa e cozinha'])[1];
+  const pass=i=>(fc==='todos'||(fc==='app'?canalDe(i)==='app':canalDe(i)==='rua'))&&(fg==='todas'||i.grupo===fg);
+  const linha=i=>`<div class="li ${i.feito?'done':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${esc(i.texto)}<span class="canal"><button type="button" class="cn" data-cg="${i.id}" aria-label="Trocar categoria">${esc(gNome(i.grupo))}</button>${i.feito?'':`<button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}`}</span></span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
+  const ordena=l=>[...l.filter(i=>!i.feito),...l.filter(i=>i.feito)];
+  const bloco=its=>{const l=ordena(its);if(!l.length)return'';
+   if(!ag)return`<div class="list">${l.map(linha).join('')}</div>`;
+   return GRUPOS.map(([g,n])=>{const x=l.filter(i=>i.grupo===g);return x.length?`<div class="gtit" style="margin:10px 0 0">${n}</div><div class="list">${x.map(linha).join('')}</div>`:''}).join('')};
+  const principal=fc==='rua'?S.compras.filter(i=>pass(i)):S.compras.filter(pass);
+  const outros=fc==='rua'?S.compras.filter(i=>canalDe(i)!=='rua'&&!i.feito&&(fg==='todas'||i.grupo===fg)):[];
+  const vazio=!principal.length&&!outros.length;
+  const catAberto=UI.comprasCatOpen===true||fg!=='todas';
   body.innerHTML=`<div class="stack">
+  <form class="add" id="addUm" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px;background:var(--surface);border-radius:18px"><div style="display:flex;gap:8px"><input id="addTx" placeholder="Adicionar item" autocomplete="off" style="flex:1;min-width:0"><button class="btn small" type="submit">Pôr</button></div>
+   <div class="fl" style="margin:0;flex-wrap:wrap;overflow:visible" role="group" aria-label="Categoria do novo item">${GRUPOS.map(([g,n])=>`<button type="button" class="chip ${ad===g?'on':''}" data-ag="${g}">${n}</button>`).join('')}<button type="button" class="chip ${UI.addRua?'on':''}" data-arua="1" aria-pressed="${!!UI.addRua}">Na rua</button></div></form>
+  <div class="fl" style="flex-wrap:wrap;overflow:visible"><button type="button" class="chip ${fc==='todos'?'on':''}" data-cc="todos">Tudo</button><button type="button" class="chip ${fc==='app'?'on':''}" data-cc="app">Pelo app</button><button type="button" class="chip ${fc==='rua'?'on':''}" data-cc="rua">Na rua</button><button type="button" class="chip mf" id="cCat" aria-expanded="${catAberto}">${catAberto?'Menos':'Categoria'}</button><button type="button" class="chip mf ${ag?'on':''}" id="cAgr" aria-pressed="${ag}">Agrupar</button></div>
+  ${catAberto?`<div class="fl" style="flex-wrap:wrap;overflow:visible"><button type="button" class="chip ${fg==='todas'?'on':''}" data-cf="todas">Todas</button>${GRUPOS.map(([g,n])=>`<button type="button" class="chip ${fg===g?'on':''}" data-cf="${g}">${n}</button>`).join('')}</div>`:''}
+  ${vazio?`<div class="empty"><div class="big">Nada faltando.</div>${fc==='rua'?'Nada marcado para a rua.':'Quando faltar algo, é só pôr acima.'}</div>`:`<div class="card" style="padding-block:6px">${bloco(principal)}${outros.length?`<div class="eyebrow" style="margin:12px 0 0">Se estiver na rua, dá para adiantar</div>${bloco(outros)}`:''}</div>`}
   <p class="note" style="margin:0">Quase tudo sai pelo app. Item esperando pedido ou ida à rua não atrasa.</p>
-  <div class="fl"><button type="button" class="chip ${fc==='todos'?'on':''}" data-cc="todos">Tudo</button><button type="button" class="chip ${fc==='app'?'on':''}" data-cc="app">Pelo app</button><button type="button" class="chip ${fc==='rua'?'on':''}" data-cc="rua">Na rua</button></div>
-  ${fc==='rua'?(()=>{const r=S.compras.filter(i=>canalDe(i)==='rua');const o=S.compras.filter(i=>canalDe(i)!=='rua'&&!i.feito);return `${r.length?grupo(r):`<div class="empty"><div class="big">Nada marcado para a rua.</div>Quem estiver fora pode adiantar qualquer item da lista abaixo.</div>`}${o.length?`<div class="eyebrow">Se estiver na rua, dá para adiantar</div>${grupo(o)}`:''}`})():grupo(S.compras.filter(pass))}
   ${comprados?`<button type="button" class="btn ghost wide" id="limpa">Tirar os ${comprados} já comprados</button>`:''}</div>`;
   body.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{UI.comprasCanal=b.dataset.cc;saveUI();viewCompras()});
+  body.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{UI.comprasGrupo=b.dataset.cf;saveUI();viewCompras()});
+  $('#cCat').onclick=()=>{UI.comprasCatOpen=!catAberto;if(!UI.comprasCatOpen)UI.comprasGrupo='todas';saveUI();viewCompras()};
+  $('#cAgr').onclick=()=>{UI.comprasAgrupa=!ag;saveUI();viewCompras()};
+  body.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{const v=$('#addTx').value;UI.addGrupo=b.dataset.ag;saveUI();viewCompras();$('#addTx').value=v});
+  const ar=body.querySelector('[data-arua]');if(ar)ar.onclick=()=>{const v=$('#addTx').value;UI.addRua=!UI.addRua;saveUI();viewCompras();$('#addTx').value=v};
+  body.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{const i=S.compras.find(x=>x.id===b.dataset.cg);const k=GRUPOS.findIndex(g=>g[0]===i.grupo);i.grupo=GRUPOS[(k+1)%GRUPOS.length][0];save();viewCompras()});
   body.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>{const i=S.compras.find(x=>x.id===b.dataset.cn);i.canal=canalDe(i)==='app'?'rua':'app';if(i.canal==='rua'){i.pedido=false}else if(!i.app)i.app=sugApp(i.texto);save();viewCompras()});
   body.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{const i=S.compras.find(x=>x.id===b.dataset.pd);i.pedido=!i.pedido;save();viewCompras();toast(i.pedido?'Pedido feito. Sem pressa para chegar.':'Voltou para a lista')});
   body.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const i=S.compras.find(x=>x.id===b.dataset.ck);i.feito=!i.feito;save();viewCompras()});
   body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const idx=S.compras.findIndex(x=>x.id===b.dataset.rm);const [it]=S.compras.splice(idx,1);save();viewCompras();toast('Item removido',()=>{S.compras.splice(idx,0,it);save();viewCompras()})});
-  body.querySelectorAll('[data-add]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;S.compras.push({id:uid(),texto:v,grupo:f.dataset.add,feito:false,canal:'app',app:sugApp(v)});save();viewCompras();const n=$('#add-'+f.dataset.add);n&&n.focus()});
+  $('#addUm').onsubmit=e=>{e.preventDefault();const v=$('#addTx').value.trim();if(!v)return;const rua=!!UI.addRua;S.compras.push({id:uid(),texto:v.charAt(0).toUpperCase()+v.slice(1),grupo:ad,feito:false,canal:rua?'rua':'app',app:rua?'':sugApp(v)});save();viewCompras();$('#addTx').focus()};
   const l=$('#limpa');if(l)l.onclick=()=>{const old=S.compras;S.compras=S.compras.filter(i=>!i.feito);save();viewCompras();toast('Lista limpa',()=>{S.compras=old;save();viewCompras()})};
  }else{
   const grid=(k)=>`<div class="menu">${DIAS.map(d=>`<div class="day"><span class="d">${d}</span><input id="m-${k}-${d}" data-m="${k}" data-d="${d}" value="${esc(S.cardapio[k][d])}" placeholder="—"></div>`).join('')}</div>`;
@@ -1601,7 +1718,7 @@ async function renderShare(){
   pa.addEventListener('paste',()=>setTimeout(mostra,30));
  }
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').innerHTML)fechaShare();else if(UI.anotando)fechaAnotar()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(DP)fechaDP();else if($('#sheet').innerHTML)fechaShare();else if(UI.anotando)fechaAnotar()}});
 
 function enriquece(){
  let ch=false;
@@ -1647,10 +1764,14 @@ function viewCola(){
    <div style="display:flex;gap:10px"><button class="btn" type="submit" style="flex:1">Guardar</button><button class="btn ghost" type="button" id="rfC" style="flex:1">Cancelar</button></div>
    ${r?`<button type="button" class="linkbtn" id="rfDel" style="align-self:flex-start">Apagar esta ficha</button>`:''}
   </form>`;
- const card=r=>UI.refEdit===r.id?form(r):`<article class="ref" data-ref="${r.id}">
-   <div class="rh">${dotRef(r.cat)}<span>${rcat(r.cat)}</span></div>
-   <h3>${esc(r.titulo)}</h3><p class="rt">${esc(r.texto)}</p>
-   <div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></article>`;
+ const RO=UI.refOpen||(UI.refOpen={});
+ const mk=t=>{const e=esc(t);if(!q)return e;const i=norm(t).indexOf(q);if(i<0||norm(t).length!==t.length)return e;return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+ const preview=r=>{const ls=r.texto.split('\n').map(x=>x.trim()).filter(Boolean);if(q){const m=ls.find(x=>norm(x).includes(q));if(m&&!norm(r.titulo).includes(q))return mk(m)}return esc(ls[0]||'')};
+ const unico=!!q&&lista.length===1;
+ const card=r=>{if(UI.refEdit===r.id)return form(r);const ab=RO[r.id]!==undefined?RO[r.id]:unico;
+  return`<article class="ref cp ${ab?'open':''}" data-ref="${r.id}">
+   <button type="button" class="rhd" data-rtog="${r.id}" aria-expanded="${ab}" aria-controls="rb-${r.id}"><span class="mid"><span class="rh">${dotRef(r.cat)}<span>${rcat(r.cat)}</span></span><h3>${mk(r.titulo)}</h3>${ab?'':`<span class="pv">${preview(r)}</span>`}</span><svg class="cv" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+   ${ab?`<div class="rbody" id="rb-${r.id}"><p class="rt">${q?r.texto.split('\n').map(mk).join('\n'):esc(r.texto)}</p><div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></div>`:''}</article>`};
  app.innerHTML=head()+`<section class="view">
   <div><h1>Cola <em>rápida</em></h1><p class="lead">O que você precisa saber na hora, sem procurar. Aqui nada vence e nada atrasa.</p></div>
   <input class="search" id="rq" type="search" placeholder="Buscar: remédio, ração, pediatra…" value="${esc(UI.refQ||'')}" aria-label="Buscar">
@@ -1660,6 +1781,8 @@ function viewCola(){
  </section>`;
  const rq=$('#rq');rq.oninput=()=>{UI.refQ=rq.value;const pos=rq.selectionStart;viewCola();const n=$('#rq');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
  app.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{UI.refCat=b.dataset.rc;saveUI();viewCola()});
+ app.querySelectorAll('[data-rtog]').forEach(b=>b.onclick=()=>{const k=b.dataset.rtog;const ab=RO[k]!==undefined?RO[k]:unico;RO[k]=!ab;viewCola()});
+
  const nw=$('#rnew');if(nw)nw.onclick=()=>{UI.refNova=true;UI.refEdit=null;viewCola();$('#rfT').focus()};
  app.querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>{UI.refEdit=b.dataset.redit;UI.refNova=false;viewCola();const x=$('#rfX');if(x)x.focus()});
  app.querySelectorAll('form[data-rf]').forEach(f=>{
@@ -1919,7 +2042,7 @@ function proxItens(){
  const gh=fantasmasProx().map(g=>({k:'gh',d:(g.datas&&g.datas.filter(x=>x>=hi)[0])||(g.semana>hi?g.semana:hi),h:g.hora||'',t:g.titulo,w:g.datas&&g.datas.length?'':quandoGh(g)}));
  return[...ev,...gh].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))}
 const HKEY=KEY+'.home';
-const HBLOCOS=[['urgentes','Para olhar primeiro'],['prox','Próximos 7 dias'],['livre','Tempo livre agora'],['cola','Cola rápida e rotina'],['compras','Compras e recorrências'],['lembretes','Lembretes inteligentes'],['frentes','Frentes'],['recentes','Últimas anotações']];
+const HBLOCOS=[['urgentes','Para olhar primeiro'],['prox','Próximos 7 dias'],['livre','Tempo livre agora'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
 const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true}});
 let HOME=HPAD();
 try{const x=JSON.parse(localStorage.getItem(HKEY));if(x&&Array.isArray(x.ordem)){const ids=HBLOCOS.map(b=>b[0]);const o=x.ordem.filter(i=>ids.includes(i));ids.forEach(i=>{if(!o.includes(i))o.push(i)});HOME={ordem:o,off:x.off||{}}}}catch(e){}
@@ -1930,29 +2053,35 @@ function homePainel(){
   <p class="hint" style="margin:0">Mostre, oculte e mude a ordem. Fica salvo só neste aparelho, cada um do seu jeito.</p>
   <div>${HOME.ordem.map((id,i)=>`<div class="nrow"><input type="checkbox" id="hv-${id}" data-hv="${id}" ${HOME.off[id]?'':'checked'}><label for="hv-${id}">${nome(id)}</label><button type="button" class="btn ghost small" data-hup="${id}" ${i===0?'disabled':''} aria-label="Subir ${nome(id)}">↑</button><button type="button" class="btn ghost small" data-hdn="${id}" ${i===HOME.ordem.length-1?'disabled':''} aria-label="Descer ${nome(id)}">↓</button></div>`).join('')}</div>
   <button type="button" class="linkbtn" id="hreset2" style="align-self:flex-start">Voltar ao padrão</button></div>`}
+function ajustesPainel(){
+ return`<div class="stack" id="apanel"><div class="hh" style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">Ajustes</span><button type="button" class="linkbtn" id="adone">Fechar</button></div>
+  ${notifCard()}
+  <div class="hc"><div class="hh"><span class="eyebrow">Começar do zero</span></div>
+   ${UI.limpar?`<p style="margin:0;font-size:15px">Isso apaga tarefas, compras e anotações deste aparelho. Dá para desfazer logo depois.</p><div style="display:flex;gap:10px"><button type="button" class="btn ghost small" id="limpaSim">Sim, limpar tudo</button><button type="button" class="btn small" id="limpaNao">Cancelar</button></div>`:`<button type="button" class="linkbtn" id="limpa" style="align-self:flex-start;color:var(--muted)">Limpar tudo…</button>`}
+  </div></div>`}
 function viewHome(){
  const urg=S.tarefas.filter(t=>t.urgente&&visivel(t));
  const prox=proxItens();
  const sv={fTempo:UI.fTempo,fResp:UI.fResp,fFrente:UI.fFrente,fLocal:UI.fLocal};Object.assign(UI,{fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos'});
- const livre=filtradas().filter(t=>!t.urgente).slice(0,3);Object.assign(UI,sv);
+ const livre=filtradas().filter(t=>!t.urgente).sort((a,b)=>(a.tempo==='curto'?0:1)-(b.tempo==='curto'?0:1)).slice(0,3);Object.assign(UI,sv);
  const rot=rotinasHoje();
  const pend=S.tarefas.filter(visivel);
  const recentes=[...pend].filter(t=>!t.rec).sort((a,b)=>b.criado-a.criado).slice(0,3);
  const emBreve=S.tarefas.filter(t=>t.rec&&!t.feito).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
  const abertas=S.compras.filter(i=>!i.feito).slice(0,4);
  const B={
-  urgentes:`<div class="hc"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
+  urgentes:`<div class="hc" style="background:color-mix(in srgb,var(--terra) 14%,var(--surface))"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
    ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
   prox:`<div class="hc"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
-   ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}"><span class="tx">${esc(x.t)}</span><span class="w">${x.k==='gh'?(x.w||diaRot(x.d))+' · talvez':diaRot(x.d)+(x.h?', '+fmtH(x.h):'')}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
+   ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
   livre:`<div class="hc"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
    ${livre.length?`<div class="hl">${livre.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="w">${T(t.tempo).nome}</span></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada esperando. Aproveite.</p>'}
    <button type="button" class="btn small" data-goto="livre" style="align-self:flex-start">Abrir Tempo livre</button>
   </div>`,
-  cola:`<div class="hc"><div class="hh"><span class="eyebrow">Cola rápida e rotina</span></div>
+  cola:`<div class="hc"><div class="hh"><span class="eyebrow">Cola rápida</span></div>
    ${rot.length?`<p style="margin:0;font-size:15px">${rot.length===1?'1 rotina chegou':rot.length+' rotinas chegaram'} hoje. Sem pressa, entram no Tempo livre.</p>`:'<p style="margin:0;font-size:15px;color:var(--muted)">Nenhuma rotina chegando hoje.</p>'}
    <div class="hchips">${S.refs.slice(0,4).map(r=>`<button type="button" class="chip" data-hcola="${r.id}">${esc(rcat(r.cat))}: ${esc(r.titulo)}</button>`).join('')}</div>
    <button type="button" class="linkbtn" data-goto="cola" style="align-self:flex-start">Abrir a Cola rápida</button>
@@ -1962,7 +2091,6 @@ function viewHome(){
    <button type="button" class="linkbtn" data-goto="compras" style="align-self:flex-start">Abrir Compras</button>
    ${emBreve.length?`<div class="eyebrow" style="margin-top:8px">Rotinas chegando</div><div class="hl">${emBreve.map(t=>{const n=Math.round((fromIso(t.due)-fromIso(hojeIso()))/864e5);return`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="w">${n<=0?'hoje':n===1?'amanhã':'em '+n+' dias'}</span></div>`}).join('')}</div><button type="button" class="linkbtn" id="hrot" style="align-self:flex-start">Ver todas as rotinas</button>`:''}
   </div>`,
-  lembretes:notifCard(),
   frentes:`<div class="stack"><div class="eyebrow">Frentes</div>
    <div class="fronts">${FRENTES.map(f=>{const n=pend.filter(t=>t.frente===f.id).length;return`<button type="button" class="front" data-front="${f.id}">${dot(f.id)}<span class="nm">${f.nome}</span><span class="n">${n}</span></button>`}).join('')}</div></div>`,
   recentes:recentes.length?`<div class="stack"><div class="eyebrow">Últimas anotações</div><div class="card recent" style="padding-block:8px">${recentes.map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span>${esc(t.texto)}</span><span class="hint">${T(t.tempo).nome}</span></div>`).join('')}</div></div>`:''
@@ -1970,13 +2098,18 @@ function viewHome(){
  const visiveis=HOME.ordem.filter(id=>!HOME.off[id]);
  app.innerHTML=head()+`<section class="view">
   <div><h1>Hoje, <em>com calma</em></h1><p class="lead">Só o que importa agora. O resto fica guardado.</p></div>
-  <div style="display:flex;justify-content:flex-end;margin:-14px 0 -10px"><button type="button" class="linkbtn" id="hpers" style="font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Personalizar Home</button></div>
+  <div style="display:flex;justify-content:flex-end;margin:-14px 0 -10px"><button type="button" class="linkbtn" id="hajust" aria-label="Ajustes e lembretes" aria-expanded="${!!UI.ajustes}" style="color:var(--muted);display:inline-flex;align-items:center;margin-right:14px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button><button type="button" class="linkbtn" id="hpers" style="font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Personalizar Home</button></div>
+  ${UI.ajustes?ajustesPainel():''}
   ${UI.homeEdit?homePainel():''}
   ${visiveis.map(id=>B[id]).join('')}
   ${!visiveis.length?'<div class="empty"><div class="big">Home vazia.</div>Toque em “Personalizar Home” para escolher o que mostrar.</div>':''}
-  <div class="foot"><button type="button" id="reset">Limpar tudo</button></div>
  </section>`;
  $('#hpers').onclick=()=>{UI.homeEdit=!UI.homeEdit;viewHome()};
+ $('#hajust').onclick=()=>{UI.ajustes=!UI.ajustes;UI.limpar=false;if(UI.ajustes)UI.notifOpen=true;viewHome()};
+ const ad=$('#adone');if(ad)ad.onclick=()=>{UI.ajustes=false;UI.limpar=false;viewHome()};
+ const lt=$('#limpa');if(lt)lt.onclick=()=>{UI.limpar=true;viewHome()};
+ const lc=$('#limpaNao');if(lc)lc.onclick=()=>{UI.limpar=false;viewHome()};
+ const ls=$('#limpaSim');if(ls)ls.onclick=()=>{const old=S;UI.ajustes=false;UI.limpar=false;S=seed();save();render();toast('Tudo limpo',()=>{S=old;save();render()})};
  if(UI.homeEdit){
   $('#hdone').onclick=()=>{UI.homeEdit=false;viewHome()};
   $('#hreset2').onclick=()=>{HOME=HPAD();saveH();viewHome();toast('Home no padrão')};
@@ -1989,7 +2122,6 @@ function viewHome(){
  app.querySelectorAll('[data-hcola]').forEach(b=>b.onclick=()=>{const r=S.refs.find(x=>x.id===b.dataset.hcola);UI.refCat=r?r.cat:'todas';UI.refQ='';go('cola')});
  app.querySelectorAll('[data-front]').forEach(b=>b.onclick=()=>{UI.fFrente=b.dataset.front;UI.fTempo='todos';UI.fResp='todos';UI.fLocal='todos';go('livre')});
  app.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=()=>editaTarefa(b.dataset.edit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editaTarefa(b.dataset.edit)}}});
- $('#reset').onclick=()=>{const old=S;S=seed();save();render();toast('Tudo limpo',()=>{S=old;save();render()})};
  bindNotif();
 }
 
@@ -2058,6 +2190,7 @@ async function dadosLigar(url,chave){
  DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
  return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
 let GS={est:null,msg:'',carregando:false};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
 const CALS_G=[['casal','Do casal'],['pessoal','Minha pessoal'],['trabalho','Meu trabalho'],['dele','Dele']];
 function googleCard(){
@@ -2069,6 +2202,7 @@ function googleCard(){
  const u=e.ult;
  return t+`<p class="hint" style="margin:0 0 6px">Contas conectadas: ${e.contas.length?e.contas.map(esc).join(', '):'nenhuma ainda'}.${Object.keys(e.erros||{}).length?' Atenção: '+esc(Object.values(e.erros)[0]):''}</p>
   <div class="hchips"><input class="step-input" id="gsConta" style="font-size:16px;max-width:9em" placeholder="nome (ex.: eu)" value="${e.contas.length?'':'eu'}" autocapitalize="off"><button type="button" class="btn small" id="gsLiga">Conectar conta Google</button></div>
+  ${e.contas.length&&!Object.keys(e.calendarios||{}).length?'<p class="hint" style="margin:6px 0 0">Conectou, mas não consegui listar as agendas do Google. '+esc(Object.values(e.erros||{})[0]||'')+'</p>':''}
   ${e.contas.length?CALS_G.map(([k,n])=>{const m=e.mapa[k];return`<label class="nrow"><span style="flex:1">${n}</span><select class="step-input" data-gm="${k}" style="max-width:55%;font-size:15px">${opts(m?m.conta+'||'+m.calId:'')}</select></label>`}).join('')+`<div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="gsSalva">Salvar e sincronizar</button></div>`:''}
   ${u?`<p class="hint" style="margin:6px 0 0">Última conferência: ${new Date(u.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. ${u.novosApp||0} novos aqui, ${u.criadosG||0} enviados ao Google.${(u.erros&&u.erros.length)?' Problema: '+esc(u.erros[0]):''}</p>`:''}
   ${GS.msg?`<p class="hint" style="margin:6px 0 0">${esc(GS.msg)}</p>`:''}`}
@@ -2090,6 +2224,7 @@ function dadosCard(){
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
 function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
+ if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
  const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
