@@ -1450,7 +1450,7 @@ const ehProvisorio=t=>/\b(provavelmente|talvez|acho que|pode ser que|quem sabe|p
 function ghCard(g){
  const c=C(g.cal);const multi=g.datas.length>1;
  const aberto=UI.ghOpen===g.id;
- return`<div class="ghwrap"><div class="gh" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${g.hora?'~'+fmtH(g.hora):(g.datas.length?'dia todo':'semana')}</span><span><span class="ti">${esc(g.titulo)}</span>${g.nota?`<span class="nt">${esc(g.nota)}</span>`:''}${g.datas.length?'':`<span class="nt">Semana de ${fmt(g.semana)}</span>`}<span class="lb">${I.ghost}Fantasminha · ${c.nome}${multi?' · '+quandoGh(g):''}</span></span></div>
+ return`<div class="ghwrap"><div class="gh" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${g.hora?'~'+fmtH(g.hora):(g.datas.length?'dia todo':'semana')}</span><span><span class="ti">${esc(g.titulo)}</span>${g.nota?`<span class="nt">${linkTxt(g.nota)}</span>`:''}${g.datas.length?'':`<span class="nt">Semana de ${fmt(g.semana)}</span>`}<span class="lb">${I.ghost}Fantasminha · ${c.nome}${multi?' · '+quandoGh(g):''}</span></span></div>
   <div class="gh-acts"><button type="button" class="btn small" data-ghok="${g.id}">Confirmar</button><button type="button" class="btn small ghost" data-ghmore="${g.id}" aria-expanded="${aberto}">Adiar ou descartar</button></div>
   ${aberto?`<div class="adiar"><span>Sem pressa. O que fazemos?</span><div class="opts"><button type="button" class="chip" data-ghpush="${g.id}">Empurrar 1 semana</button><button type="button" class="chip" data-ghdel="${g.id}">Descartar</button></div></div>`:''}</div>`;
 }
@@ -1571,7 +1571,7 @@ function viewCompras(){
   const fc=UI.comprasCanal||'todos',fg=UI.comprasGrupo||'todas',ag=!!UI.comprasAgrupa,ad=UI.addGrupo||'comida';
   const gNome=g=>(GRUPOS.find(x=>x[0]===g)||['','Casa e cozinha'])[1];
   const pass=i=>(fc==='todos'||(fc==='app'?canalDe(i)==='app':canalDe(i)==='rua'))&&(fg==='todas'||i.grupo===fg);
-  const linha=i=>`<div class="li ${i.feito?'done':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${esc(i.texto)}<span class="canal"><button type="button" class="cn" data-cg="${i.id}" aria-label="Trocar categoria">${esc(gNome(i.grupo))}</button>${i.feito?'':`<button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}`}</span></span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
+  const linha=i=>`<div class="li ${i.feito?'done':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${linkTxt(i.texto)}<span class="canal"><button type="button" class="cn" data-cg="${i.id}" aria-label="Trocar categoria">${esc(gNome(i.grupo))}</button>${i.feito?'':`<button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}`}</span></span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
   const ordena=l=>[...l.filter(i=>!i.feito),...l.filter(i=>i.feito)];
   const bloco=its=>{const l=ordena(its);if(!l.length)return'';
    if(!ag)return`<div class="list">${l.map(linha).join('')}</div>`;
@@ -1618,7 +1618,7 @@ function viewCompras(){
 function editList(key,titulo,sub,placeholder){
  const its=S.equipe[key]||[];
  return`<div class="card"><h2>${titulo}</h2>${sub?`<p class="hint" style="margin:0 0 8px">${sub}</p>`:''}
-  <div class="list">${its.map(i=>`<div class="li"><span class="tx" data-eed="${key}|${i.id}" role="button" tabindex="0">${esc(i.texto)}</span><button type="button" class="x" data-erm="${key}|${i.id}" aria-label="Remover">×</button></div>`).join('')}</div>
+  <div class="list">${its.map(i=>`<div class="li"><span class="tx" data-eed="${key}|${i.id}" role="button" tabindex="0">${linkTxt(i.texto)}</span><button type="button" class="x" data-erm="${key}|${i.id}" aria-label="Remover">×</button></div>`).join('')}</div>
   <form class="add" data-eadd="${key}"><input id="eadd-${key}" placeholder="${placeholder}" autocomplete="off"><button class="btn small" type="submit">Pôr</button></form></div>`;
 }
 function bindEdit(body,again){
@@ -1807,7 +1807,7 @@ function viewCola(){
  const card=r=>{if(UI.refEdit===r.id)return form(r);const ab=RO[r.id]!==undefined?RO[r.id]:unico;
   return`<article class="ref cp ${ab?'open':''}" data-ref="${r.id}">
    <button type="button" class="rhd" data-rtog="${r.id}" aria-expanded="${ab}" aria-controls="rb-${r.id}"><span class="mid"><span class="rh">${dotRef(r.cat)}<span>${rcat(r.cat)}</span></span><h3>${mk(r.titulo)}</h3>${ab?'':`<span class="pv">${preview(r)}</span>`}</span><svg class="cv" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-   ${ab?`<div class="rbody" id="rb-${r.id}"><p class="rt">${fone(r.texto,q?mk:esc)}</p><div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></div>`:''}</article>`};
+   ${ab?`<div class="rbody" id="rb-${r.id}"><p class="rt">${linkTxt(r.texto,q?mk:esc)}</p><div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></div>`:''}</article>`};
  app.innerHTML=head()+`<section class="view">
   <div><h1>Cola <em>rápida</em></h1></div>
   <input class="search" id="rq" type="search" placeholder="Buscar: remédio, ração, pediatra…" value="${esc(UI.refQ||'')}" aria-label="Buscar">
