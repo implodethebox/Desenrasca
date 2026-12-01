@@ -239,7 +239,28 @@ async function rodaGoogle(env, folga) {
   await env.DESENRASCA.put('g:lock', String(Date.now()), { expirationTtl: 60 });
   try { return await rodaGoogle2(env); } finally { await env.DESENRASCA.delete('g:lock'); }
 }
+/* Agenda tirada da sincronização (ou trocada): os eventos que vieram do Google saem do app e o vínculo é desfeito.
+   Nada é apagado no Google. Eventos criados no app ficam no app. */
+async function limpaSoltas(env) {
+  const mapa = (await env.DESENRASCA.get('g:mapa', 'json')) || {};
+  const sync = (await env.DESENRASCA.get('g:sync', 'json')) || {};
+  const ids = []; let mudou = false;
+  for (const [id, rec] of Object.entries(sync)) {
+    const m = mapa[rec.cal];
+    if (m && m.conta === rec.conta && m.calId === rec.calId) continue;
+    delete sync[id]; mudou = true;
+    if (id === 'g' + rec.gid) ids.push(id);
+  }
+  if (mudou) await env.DESENRASCA.put('g:sync', JSON.stringify(sync));
+  if (ids.length) {
+    const atual = (await env.DESENRASCA.get('dados', 'json')) || { ver: 0, data: null };
+    const eventos = ((atual.data || {}).eventos || []).filter(e => !ids.includes(String(e.id)));
+    await env.DESENRASCA.put('dados', JSON.stringify({ ver: atual.ver + 1, data: { ...(atual.data || {}), eventos } }));
+  }
+  return ids.length;
+}
 async function rodaGoogle2(env) {
+  await limpaSoltas(env);
   const mapa = (await env.DESENRASCA.get('g:mapa', 'json')) || {};
   const cals = Object.keys(mapa).filter(k => mapa[k] && mapa[k].conta && mapa[k].calId);
   if (!cals.length) return { ok: true, nada: true };
@@ -348,7 +369,7 @@ async function rotasGoogle(req, env, url, ctx) {
     const b = await req.json(), mapa = {};
     for (const k of ['pessoal', 'trabalho', 'casal', 'dele']) { const m = b && b[k]; if (m && m.conta && m.calId) mapa[k] = { conta: String(m.conta), calId: String(m.calId), nome: String(m.nome || '') }; }
     await env.DESENRASCA.put('g:mapa', JSON.stringify(mapa));
-    return json({ ok: true });
+    return json({ ok: true, removidos: await limpaSoltas(env) });
   }
   if (p === '/google/sincronizar' && req.method === 'POST') return json(await rodaGoogle(env));
   if (p === '/google/desconectar' && req.method === 'POST') {
@@ -359,6 +380,7 @@ async function rotasGoogle(req, env, url, ctx) {
     const mapa = (await env.DESENRASCA.get('g:mapa', 'json')) || {};
     for (const k of Object.keys(mapa)) if (mapa[k].conta === conta) delete mapa[k];
     await env.DESENRASCA.put('g:mapa', JSON.stringify(mapa));
+    await limpaSoltas(env);
     return json({ ok: true });
   }
   return null;
