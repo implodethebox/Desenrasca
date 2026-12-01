@@ -1261,19 +1261,6 @@ function viewAgendas(){
   ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
   <div class="stack">${dias.map(o=>{const d=dia(o),k=iso(d);const gs=S.fantasmas.filter(g=>on[g.cal]&&g.datas.includes(k));const es=evs.filter(e=>e.data===k).sort((a,b)=>(a.hora||'00').localeCompare(b.hora||'00'));const [a,b]=nomeDia(o,d);
    return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
-  <details class="how"><summary>Como ligar com a Google Agenda de verdade</summary><div class="body">
-   <p>Este protótipo roda só no navegador, então ainda não enxerga as contas Google. Por enquanto os compromissos daqui são um espelho que vocês organizam à mão, e cada um tem o botão “Criar na Google Agenda”.</p>
-   <h3>Já dá para fazer hoje</h3>
-   <ol>
-    <li>No Google Agenda, crie a agenda <b>Do casal</b> (Configurações › Adicionar agenda › Criar nova agenda) e compartilhe com ele, com permissão para fazer alterações.</li>
-    <li>Ele compartilha a agenda dele com o seu e-mail pessoal, com “ver todos os detalhes”.</li>
-    <li>Na sua conta de trabalho, compartilhe a agenda com o seu e-mail pessoal. Se for conta de empresa, pode ser que só “livre/ocupado” seja permitido.</li>
-    <li>Use no Google as mesmas cores daqui: lavanda para a pessoal, azul-névoa para o trabalho, sálvia para o casal e terracota para a dele.</li>
-   </ol>
-   <p style="margin-top:10px">Assim, o app do Google no celular já mostra as quatro juntas, cada uma com a sua cor.</p>
-   <h3>Depois, para esta tela mostrar os eventos reais</h3>
-   <p>Há dois caminhos. O primeiro é conectar o Google Agenda aqui no Claude: aí eu consigo ler as quatro agendas e montar esta visão com os eventos de verdade quando vocês pedirem. O segundo é transformar o protótipo num app com login Google, que lê as agendas sozinho. Esse caminho pede um pequeno servidor e a autorização de cada conta.</p>
-  </div></details>
  </section>`;
  app.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const k=b.dataset.cal;on[k]=!on[k];if(!Object.values(on).some(Boolean))on[k]=true;saveUI();viewAgendas()});
  $('#wPrev').onclick=()=>{UI.agOff=Math.max(0,start-7);saveUI();viewAgendas()};
