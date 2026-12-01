@@ -260,6 +260,10 @@ nav.tabs svg{width:22px;height:22px}
 .tel{white-space:normal}
 .wa{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 10px;min-height:28px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1;text-decoration:none;background:color-mix(in srgb,var(--sage) 34%,transparent);color:var(--sage-ink);vertical-align:baseline;white-space:nowrap}
 .wa svg{width:13px;height:13px}
+.lk{color:var(--mist-ink);text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.notab{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:999px;background:color-mix(in srgb,var(--mist) 30%,transparent);color:var(--mist-ink);padding:0}
+.notab svg{width:15px;height:15px}
+.notabox{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.5;white-space:pre-line}
 .gtit{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
 #dpSheet .sheet-bg{z-index:70}
 .dpcal{background:var(--surface);border-radius:18px;padding:10px 10px 12px}
@@ -501,7 +505,7 @@ try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
 if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
-function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
+function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
 
 /* fotos em IndexedDB (cabem mais que no localStorage) */
 const fotoCache={};
@@ -671,7 +675,7 @@ function sugRec(t,frente){
  if(frente==='pets'&&/\b(remedio\w*|comprimido\w*)\b/.test(n))return 30;
  return null;
 }
-const RX_REC_EXPL=/\b(toda|todas|todo|todos|a cada|quinzenal\w*|semanal\w*|mensal\w*|diari\w*|dias uteis|segunda a sexta|seg a sex)\b|\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/;
+const RX_REC_EXPL=/\b(toda|todas|todo|todos|a cada|quinzenal\w*|semanal\w*|mensal\w*|diari\w*|dias uteis|dias? de semana|segunda a sexta|seg a sex)\b|\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/;
 const MES_RX='janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
 const ORDM=MES_RX.split('|');
 const NUMP={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12};
@@ -704,15 +708,16 @@ function lerRec(texto){
  if(RX_INC.test(n))return null;
  const rn=recNovo(texto);
  if(rn){const tp=lerTempo(texto);return{n:rn.n,dias:null,rk:rn.rk||null,rv:rn.rv===undefined?null:rn.rv,frase:rn.frase||'',hora:tp.hora||'',per:tp.hora?'':tp.periodo||''}}
- let dias=null;
- if(/\b(dias uteis|dia util|segunda a sexta|seg a sex)\b/.test(n))dias=[0,1,2,3,4];
+ let dias=null,fu='';
+ const mu=n.match(/\b(?:(?:em|de|nos|para)\s+)?(dias uteis|dia util|dias? de semana|durante a semana|segunda a sexta|seg a sex)\b/);
+ if(mu){dias=[0,1,2,3,4];fu=mu[0]}
  else if(/\b(toda|todas|todo|todos)\b/.test(n)||/\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/.test(n)){
   const re=new RegExp('\\b('+WD+')s?\\b','g'),set=new Set();let w;
   while((w=re.exec(n)))set.add(ORD.indexOf(w[1]));
   if(set.size)dias=[...set].sort((a,b)=>a-b);
  }
  let r=null;
- if(dias)r={n:7,dias};
+ if(dias)r={n:7,dias,frase:fu};
  else if(RX_REC_EXPL.test(n)){const k=sugRec(texto,null);if(k)r={n:k,dias:null}}
  if(!r)return null;
  const tp=lerTempo(texto);r.hora=tp.hora||'';r.per=tp.hora?'':tp.periodo||'';
@@ -764,7 +769,17 @@ function fone(texto,esc2){
   out+=esc2(t.slice(i,m.index))+'<span class="tel">'+esc2(raw)+'<a class="wa" href="https://wa.me/'+n+'" target="_blank" rel="noopener" aria-label="Abrir WhatsApp: '+esc(raw)+'">'+WA_ICO+'WhatsApp</a></span>';
   i=m.index+raw.length;re.lastIndex=i}
  return out+esc2(t.slice(i))}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.wa'))e.stopPropagation()},true);
+function linkTxt(texto,esc2){
+ esc2=esc2||esc;const t=String(texto??'');let out='',i=0,m;
+ const re=/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
+ while((m=re.exec(t))){
+  let u=m[0].replace(/[.,;:!?)\]]+$/,'');
+  out+=fone(t.slice(i,m.index),esc2)+'<a class="lk" href="'+esc(/^www\./i.test(u)?'https://'+u:u)+'" target="_blank" rel="noopener">'+esc2(u.replace(/^https?:\/\/(www\.)?/i,'').slice(0,42)+(u.length>50?'…':''))+'</a>';
+  i=m.index+u.length;re.lastIndex=i}
+ return out+fone(t.slice(i),esc2)}
+const soUrl=t=>{const x=String(t||'').trim();return /^(https?:\/\/|www\.)\S+$/i.test(x)?(/^www\./i.test(x)?'https://'+x:x):''};
+const I_NOTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.wa,.lk'))e.stopPropagation()},true);
 const app=$('#app');
 
 function renderTabs(){
@@ -819,7 +834,7 @@ function aplicaCfg(t,c){
 const dpPill=(x,dt)=>(x.rec?I.loop.replace('<svg','<svg width="13" height="13"'):'')+esc(rotData(dt)+(x.rec?' · '+recTxt(x):' · Não repete'));
 function modoDe(c){
  if(!c.rec)return'nao';
- if(c.rd&&c.rd.length)return c.rd.length===1?'sem':'dias';
+ if(c.rd&&c.rd.length)return c.rd.length===1?'sem':[...c.rd].sort((a,b)=>a-b).join()==='0,1,2,3,4'?'uteis':'dias';
  if(c.rk==='diames')return'mes';if(c.rk==='ano')return'ano';
  if(c.rk==='mes')return +c.rv===3?'mes3':+c.rv===6?'mes6':'custom';
  const n=c.rec;return n===1?'dia':n===7?'sem':n===14?'sem2':n===28?'sem4':'custom'}
@@ -836,6 +851,7 @@ function cfgDeDP(){
   case'dia':c.rec=1;break;
   case'sem':c.rec=7;c.rd=[wdIso(base)];break;
   case'sem2':c.rec=14;break;case'sem4':c.rec=28;break;
+  case'uteis':c.rec=7;c.rd=[0,1,2,3,4];break;
   case'dias':c.rec=7;c.rd=[...p.rd].sort((a,b)=>a-b);if(!c.rd.length)c.rd=[wdIso(base)];break;
   case'mes':c.rec=30;c.rk='diames';c.rv=Math.max(1,Math.min(31,+p.dm||1));break;
   case'mes3':c.rec=90;c.rk='mes';c.rv=3;break;
@@ -858,7 +874,7 @@ function pintaDP(){
  const hj=hojeIso(),base=p.ini||hj,seg=addD(hj,((7-wdIso(hj))%7)||7);
  const at=(l,v)=>`<button type="button" class="chip ${p.ini===v?'on':''}" data-dpa="${v}">${l}</button>`;
  const [ay,am]=p.ano.split('-').map(Number);
- const modos=[['nao','Não repete'],['dia','Todo dia'],['sem',NSEM(wdIso(base))],['sem2','A cada 2 semanas'],['sem4','A cada 4 semanas'],['mes','Todo mês, dia '+p.dm],['mes3','A cada 3 meses'],['mes6','A cada 6 meses'],['ano',`Todo ano, ${am?+p.ano.slice(3):''} de ${MESES[(+p.ano.slice(0,2))-1]}`],['dias','Dias da semana…'],['custom','Personalizar…']];
+ const modos=[['nao','Não repete'],['dia','Todo dia'],['sem',NSEM(wdIso(base))],['sem2','A cada 2 semanas'],['sem4','A cada 4 semanas'],['mes','Todo mês, dia '+p.dm],['mes3','A cada 3 meses'],['mes6','A cada 6 meses'],['ano',`Todo ano, ${am?+p.ano.slice(3):''} de ${MESES[(+p.ano.slice(0,2))-1]}`],['uteis','Dias úteis (seg a sex)'],['dias','Outros dias…'],['custom','Personalizar…']];
  const m=fromIso(p.mes),y=m.getFullYear(),mo=m.getMonth(),off=(new Date(y,mo,1).getDay()+6)%7,nd=ultDia(y,mo);
  let cel='';for(let i=0;i<off;i++)cel+='<span></span>';
  for(let d=1;d<=nd;d++){const x=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');cel+=`<button type="button" class="dpd${x===p.ini?' on':''}${x===hj?' hj':''}" data-dpd="${x}" ${x<hj?'disabled':''} aria-label="${d} de ${MESES[mo]}" aria-pressed="${x===p.ini}">${d}</button>`}
@@ -916,7 +932,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---------- Captura ---------- */
 const ehJard=t=>/\b(jardim|jardinagem|grama|gramado|poda\w*|podar|rocar|rocada|cerca\w*|area externa|planta\w*|canteiro\w*|horta|mato|regar|rega|arvore\w*|mangueira|adubo\w*|jardineiro|galho\w*)\b/.test(norm(t));
-const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,ini:'',fim:null,rec:null,rk:null,rv:null,rfrase:'',rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
+const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,ini:'',fim:null,nota:'',rec:null,rk:null,rv:null,rfrase:'',rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
 let D=novoD();let ULT=null;
 /* ---------- Voz ---------- */
 let DICT=undefined,SEM_LANG=false;
@@ -1138,6 +1154,8 @@ function renderSug(){
   ${field('tempo','Tempo',`<span class="pill">${T(D.tempo).nome}<span class="edit">trocar</span></span>`)}
   ${opts('tempo',TEMPOS.map(t=>`<button type="button" class="chip ${t.id===D.tempo?'on':''}" data-set="tempo" data-v="${t.id}">${t.nome}</button>`).join(''))}
   <button type="button" class="row" data-dp="cap"><span class="k">Data e repetição</span><span class="v"><span class="pill">${dpPill(D,D.ini||(D.rec?recNext(D,true):''))}<span class="edit">trocar</span></span></span></button>
+  ${field('nota','Link ou nota',`<span class="pill">${D.nota?'Com '+(soUrl(D.nota)?'link':'nota'):'Opcional'}<span class="edit">${D.nota?'trocar':'incluir'}</span></span>`)}
+  ${D.aberto==='nota'?`<textarea id="notaIn" rows="3" placeholder="Cole um link ou escreva uma observação" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5;margin-bottom:8px">${esc(D.nota)}</textarea>`:''}
   ${field('local','Onde',`<span class="pill">${localNome(D.local)}<span class="edit">trocar</span></span>`)}
   ${opts('local',LOCAIS.map(([id,n])=>`<button type="button" class="chip ${D.local===id?'on':''}" data-set="local" data-v="${id}">${n}</button>`).join(''))}
   <div class="row" style="flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="urgCk" ${D.urgente?'checked':''}> Urgente</label>
@@ -1157,6 +1175,7 @@ function renderSug(){
   abreDP({ini:D.ini||(D.rec?recNext(D,true):''),rec:D.rec,rk:D.rk,rv:D.rv,rd:D.rd,rh:D.rh,rp:D.rp,fim:D.fim},c=>{
    Object.assign(D,{ini:c.ini,rec:c.rec,rk:c.rk,rv:c.rv,rd:c.rd,rh:c.rh,rp:c.rp,fim:c.fim||null});
    if(sig()!==antes){D.lock.rec=true;D.rfrase=''}renderSug()})};
+ const ni=$('#notaIn');if(ni){ni.oninput=()=>{D.nota=ni.value};ni.onblur=()=>renderSug()}
  const lc=$('#listaCk');if(lc)lc.onchange=e=>{D.lista=e.target.checked};
  bindTipo(box);
  $('#salvar').onclick=salvar;
@@ -1231,6 +1250,7 @@ function salvar(){
  if(D.rec&&D.rk){nova.rk=D.rk;nova.rv=D.rv}
  if(D.rec&&D.rd&&D.rd.length)nova.rd=D.rd;if(D.rec&&D.rh)nova.rh=D.rh;if(D.rec&&D.rp)nova.rp=D.rp;
  if(nova.rec&&D.fim)nova.fim=D.fim;
+ if((D.nota||'').trim())nova.nota=D.nota.trim();
  nova.due=D.ini?primeiraOc(nova,D.ini):(nova.rec?recNext(nova,true):null);
  S.tarefas.push(nova);
  let item=null;
@@ -1278,8 +1298,9 @@ function viewLivre(){
  const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
  const m=$('#mais');if(m)m.onclick=()=>{UI.offset+=3;viewLivre()};
  app.querySelectorAll('.vtodas').forEach(b=>b.onclick=abreTodas);
+ app.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{const k=b.dataset.nota;UI.notaAb=UI.notaAb||{};UI.notaAb[k]=!UI.notaAb[k];viewLivre()});
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
- app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
+ app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));if(t.rec&&t.rd&&t.rd.length)t.due=proxDiaSem(t.rd,t.due,true);UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{
@@ -1310,7 +1331,7 @@ let E=null,E0=null;
 function editaTarefa(id){
  const t=S.tarefas.find(x=>x.id===id);if(!t)return;
  E0=JSON.stringify(t);
- E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rk:t.rk||null,rv:t.rv===undefined?null:t.rv,due:t.due||'',rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||'',fim:t.fim||''};
+ E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rk:t.rk||null,rv:t.rv===undefined?null:t.rv,due:t.due||'',rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||'',fim:t.fim||'',nota:t.nota||''};
  UI.recX=null;pintaEdita();
 }
 function pintaEdita(){
@@ -1324,6 +1345,8 @@ function pintaEdita(){
   <div class="eyebrow" style="margin-top:6px">Tempo</div>${ch('tempo',TEMPOS.map(x=>[x.id,x.nome]))}
   <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,r==='Eu'?'Só minha':r]))}
   <label class="toggle" style="margin-top:8px"><input type="checkbox" id="edUrg" ${E.urgente?'checked':''}> Urgente</label>
+  <div class="eyebrow" style="margin-top:8px">Link ou nota (opcional)</div>
+  <textarea id="edNota" rows="3" placeholder="Cole um link ou escreva uma observação" style="width:100%;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5">${esc(E.nota)}</textarea>
   <button type="button" class="row" data-dp="ed"><span class="k">Data e repetição</span><span class="v"><span class="pill">${dpPill(E,E.due)}<span class="edit">trocar</span></span></span></button>
   <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" id="edSalva" style="flex:1">Salvar</button><button type="button" class="btn ghost" id="edCancela" style="flex:1">Cancelar</button></div>
   <div style="margin-top:8px"><button type="button" class="linkbtn" id="edApaga">Apagar esta tarefa</button></div>
@@ -1331,7 +1354,7 @@ function pintaEdita(){
  const fecha=()=>{E=null;el.innerHTML=''};
  $('#shX').onclick=$('#edCancela').onclick=fecha;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fecha()};
  const bind=(id,k)=>{const n=$(id);n.oninput=()=>{E[k]=n.value}};
- bind('#edTx','texto');
+ bind('#edTx','texto');bind('#edNota','nota');
  $('#edUrg').onchange=e=>{E.urgente=e.target.checked};
  el.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{E[b.dataset.ek]=b.dataset.ev2;pintaEdita()});
  el.querySelector('[data-dp="ed"]').onclick=()=>{const hj=hojeIso();
@@ -1348,6 +1371,7 @@ function pintaEdita(){
   if(E.rec&&E.rp)t.rp=E.rp;else delete t.rp;
   if(E.rec&&E.rk){t.rk=E.rk;t.rv=E.rv}else{delete t.rk;delete t.rv}
   if(E.rec&&E.fim)t.fim=E.fim;else delete t.fim;
+  if((E.nota||'').trim())t.nota=E.nota.trim();else delete t.nota;
   t.due=E.due||(E.rec?recNext(t,true):null);
   const i=t.id;fecha();save();render();
   toast('Tarefa atualizada',()=>{const x=S.tarefas.findIndex(y=>y.id===i);if(x>=0){S.tarefas[x]=velho;save();render()}});
@@ -1361,11 +1385,12 @@ function delTarefa(id,depois){
 const IRELOGIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function cardHtml(t){
  const f=F(t.frente);
- const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span><span class="bd">${IRELOGIO}${T(t.tempo).nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-dpt="${t.id}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>`;
+ const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span><span class="bd">${IRELOGIO}${T(t.tempo).nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-dpt="${t.id}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>${t.nota?(soUrl(t.nota)?`<a class="notab lk" href="${esc(soUrl(t.nota))}" target="_blank" rel="noopener" aria-label="Abrir o link da tarefa">${I_NOTA}</a>`:`<button type="button" class="notab" data-nota="${t.id}" aria-expanded="${!!(UI.notaAb&&UI.notaAb[t.id])}" aria-label="Ver a nota da tarefa">${I_NOTA}</button>`):''}`;
+ const notabox=(t.nota&&!soUrl(t.nota)&&UI.notaAb&&UI.notaAb[t.id])?`<div class="notabox">${linkTxt(t.nota)}</div>`:'';
  const adiar=UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
  return`<article class="task" data-id="${t.id}" style="--c:var(--${f.c})">
     <div class="bds">${badges}</div>
-    <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${fone(t.texto)}</h3>
+    <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${linkTxt(t.texto)}</h3>${notabox}
     <div class="acts"><button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-adiar="${t.id}">Adiar</button></div>${adiar}
     <div class="qa"><button type="button" class="linkbtn" data-dpt="${t.id}">Data e repetição</button><button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>
    </article>`;
