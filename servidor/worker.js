@@ -71,24 +71,24 @@ async function enviarPush(env, sub, v) {
 /* ---------- texto dos avisos (mesma lógica do app) ---------- */
 function montaMsg(id, snap, tipos, hoje, amanha) {
   if (!snap) {
-    const t = { manha: 'Resumo do dia', tarde: 'Amanhã e o que pede atenção', noite: 'Fechar o dia sem pressa' }[id] || 'Desenrasca';
-    return { t, c: 'Dê uma olhada no Desenrasca, sem pressa.' };
+    const t = { manha: 'Hoje', tarde: 'Amanhã', noite: 'Amanhã' }[id] || 'Desenrasca';
+    return { t, c: 'Abra o Desenrasca.' };
   }
   const urg = tipos.urg ? (snap.urg || []) : [];
   const ord = (a, b) => (a.h || '').localeCompare(b.h || '');
   const evH = tipos.comp ? (snap.ev || []).filter(e => e.d === hoje).sort(ord) : [];
   const evA = tipos.comp ? (snap.ev || []).filter(e => e.d === amanha).sort(ord) : [];
   const gh = tipos.gh ? (snap.gh || 0) : 0;
-  const ev2 = a => a.slice(0, 2).map(e => (e.h ? fmtH(e.h) + ' ' : '') + e.t);
-  const U = () => urg.length ? (urg.length === 1 ? 'Para olhar primeiro: ' + urg[0] + '.' : urg.length + ' coisas para olhar primeiro.') : '';
-  const G = () => gh ? (gh === 1 ? 'Um fantasminha por vir, ainda não confirmado.' : gh + ' fantasminhas por vir, ainda não confirmados.') : '';
-  const E = (a, q) => a.length ? q + ': ' + lista2(ev2(a)) + (a.length > 2 ? ' e mais ' + (a.length - 2) : '') + '.' : '';
+  const ev3 = a => a.map(e => (e.h ? fmtH(e.h) + ' ' : '') + e.t);
+  const cap = (a, n) => a.length > n ? a.slice(0, n).concat('+' + (a.length - n)) : a;
+  const U = () => cap(urg, 3);
+  const G = () => gh ? [gh + (gh === 1 ? ' fantasminha' : ' fantasminhas')] : [];
+  const E = a => cap(ev3(a), 3);
   let P = [], t = '';
-  if (id === 'manha') { t = 'Resumo do dia'; P = [U(), E(evH, 'Hoje'), G()]; }
-  else if (id === 'tarde') { t = 'Amanhã e o que pede atenção'; P = [E(evA, 'Amanhã'), U(), G()]; }
-  else if (id === 'noite') { t = 'Fechar o dia sem pressa'; P = [E(evA, 'Amanhã')]; if (P[0]) P.push('O resto pode esperar.'); }
-  P = P.filter(Boolean);
-  return P.length ? { t, c: P.join(' ') } : null;
+  if (id === 'manha') { t = evH.length ? 'Hoje' : (urg.length ? 'Urgente' : 'Hoje'); P = [...E(evH), ...U(), ...G()]; }
+  else if (id === 'tarde') { t = evA.length ? 'Amanhã' : (urg.length ? 'Urgente' : 'Amanhã'); P = [...E(evA), ...U(), ...G()]; }
+  else if (id === 'noite') { t = 'Amanhã'; P = E(evA); }
+  return P.length ? { t, c: P.join(' · ') } : null;
 }
 
 /* ---------- rotina do Cron ---------- */
@@ -114,7 +114,7 @@ async function rodaCron(env) {
         if ((dev.enviados || {})[chave] || (dev.vistos || []).includes(chave)) continue;
         let msg = montaMsg(id, dev.modo === 'resumo' ? dev.snap : null, dev.cfg.tipos || {}, hoje, amanha);
         if (dev.cfg.tipos && dev.cfg.tipos.quieto && longe) {
-          msg = msg ? { ...msg, t: 'Passando só para lembrar' } : { t: 'Passando só para lembrar', c: 'Está tudo calmo e guardado. Nada urgente por enquanto.' };
+          msg = msg ? { ...msg, t: 'Lembrete' } : { t: 'Calmo', c: 'Nada urgente.' };
         }
         if (!msg) continue;
         await env.DESENRASCA.put('msg:' + dev.id, JSON.stringify({ ...msg, k: chave }), { expirationTtl: 3600 });

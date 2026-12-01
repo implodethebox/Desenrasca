@@ -1893,17 +1893,18 @@ function msgAviso(id){
  const evH=TP.comp?S.eventos.filter(e=>e.data===hi).sort(ord):[];
  const evA=TP.comp?S.eventos.filter(e=>e.data===am).sort(ord):[];
  const gh=TP.gh?fantasmasProx():[];
- const ev2=a=>a.slice(0,2).map(e=>(e.hora?fmtH(e.hora)+' ':'')+e.titulo);
- const U=()=>urg.length?(urg.length===1?'Para olhar primeiro: '+urg[0].texto+'.':urg.length+' coisas para olhar primeiro.'):'';
- const G=()=>gh.length?(gh.length===1?'Um fantasminha por vir, ainda não confirmado.':gh.length+' fantasminhas por vir, ainda não confirmados.'):'';
- const E=(a,q)=>a.length?q+': '+lista2(ev2(a))+(a.length>2?' e mais '+(a.length-2):'')+'.':'';
+ const ev3=a=>a.map(e=>(e.hora?fmtH(e.hora)+' ':'')+e.titulo);
+ const cap=(a,n)=>a.length>n?a.slice(0,n).concat('+'+(a.length-n)):a;
+ const U=()=>cap(urg.map(t=>t.texto),3);
+ const G=()=>gh.length?[gh.length+(gh.length===1?' fantasminha':' fantasminhas')]:[];
+ const E=a=>cap(ev3(a),3);
  let P=[],t='';
- if(id==='manha'){t='Resumo do dia';P=[U(),E(evH,'Hoje'),G()]}
- else if(id==='tarde'){t='Amanhã e o que pede atenção';P=[E(evA,'Amanhã'),U(),G()]}
- else if(id==='noite'){t='Fechar o dia sem pressa';P=[E(evA,'Amanhã')];if(P[0])P.push('O resto pode esperar.')}
- P=P.filter(Boolean);
+ if(id==='manha'){t=evH.length?'Hoje':'Urgente';P=[...E(evH),...U(),...G()]}
+ else if(id==='tarde'){t=evA.length?'Amanhã':'Urgente';P=[...E(evA),...U(),...G()]}
+ else if(id==='noite'){t='Amanhã';P=E(evA)}
  if(!P.length)return null;
- return{t,c:P.join(' '),ver:urg.length?'livre':'agendas'}}
+ if(t==='Urgente'&&!urg.length)t=id==='manha'?'Hoje':'Amanhã';
+ return{t,c:P.join(' · '),ver:urg.length?'livre':'agendas'}}
 function avisoDevido(){
  if(!NOT.on)return null;
  const now=new Date(),m=now.getHours()*60+now.getMinutes(),hi=hojeIso(),agora=Date.now();
@@ -1911,7 +1912,7 @@ function avisoDevido(){
  let r=null;
  JAN.forEach(([id])=>{const j=NOT.j[id];if(!j||!j.on)return;const h=minDe(j.h);if(m<h||m>=h+240)return;const key=hi+'|'+id;if(NOT.visto[key]||(NOT.soneca[key]||0)>agora)return;
   let msg=msgAviso(id);
-  if(NOT.tipos.quieto&&longe){msg=msg?{...msg,t:'Passando só para lembrar'}:{t:'Passando só para lembrar',c:'Está tudo calmo e guardado. Nada urgente por enquanto.',ver:''}}
+  if(NOT.tipos.quieto&&longe){msg=msg?{...msg,t:'Lembrete'}:{t:'Calmo',c:'Nada urgente.',ver:''}}
   if(msg&&(!r||h>r.h))r={id,key,h,msg}});
  return r}
 function podaVisto(){const hi=hojeIso();Object.keys(NOT.visto).forEach(k=>{if(k.replace(/^n\|/,'').slice(0,10)<hi)delete NOT.visto[k]});Object.keys(NOT.soneca).forEach(k=>{if(k.slice(0,10)<hi)delete NOT.soneca[k]})}
@@ -1937,7 +1938,7 @@ function paintFaixa(){
  const el=$('#faixa');if(!el)return;
  const d=AVISO_TESTE||avisoDevido();AVISO_ATUAL=d;
  if(!d){el.innerHTML='';return}
- el.innerHTML=`<div class="faixa" role="status"><div><b>${esc(d.msg.t)}.</b> ${esc(d.msg.c)}</div><div class="fx-a">${d.msg.ver?`<button type="button" data-fx="ver">Ver</button>`:''}<button type="button" data-fx="adia">Adiar</button><button type="button" data-fx="ok">Ok, vi</button>${ouvirBtn('aviso')}</div></div>`}
+ el.innerHTML=`<div class="faixa" role="status"><div><b>${esc(d.msg.t)}</b> ${esc(d.msg.c)}</div><div class="fx-a">${d.msg.ver?`<button type="button" data-fx="ver">Ver</button>`:''}<button type="button" data-fx="adia">Adiar</button><button type="button" data-fx="ok">Ok, vi</button>${ouvirBtn('aviso')}</div></div>`}
 $('#faixa').addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b||!AVISO_ATUAL)return;const d=AVISO_ATUAL,k=b.dataset.fx;
  const fim=()=>{if(AVISO_TESTE&&d===AVISO_TESTE)AVISO_TESTE=null;avisoKey='';paintFaixa()};
  if(k==='ok'){if(d!==AVISO_TESTE){NOT.visto[d.key]=1;podaVisto();saveN()}fim()}
@@ -2067,7 +2068,7 @@ function bindNotif(){
  document.querySelectorAll('[data-nt]').forEach(c=>c.onchange=()=>{NOT.tipos[c.dataset.nt]=c.checked;saveN();avisoKey='';paintFaixa();viewHome()});
  const pm=g('nvPerm');if(pm)pm.onclick=async()=>{try{const r=await Notification.requestPermission();if(r==='granted'){NOT.nav=true;saveN();UI.notifMsg='Pronto. Os avisos do navegador funcionam enquanto o app estiver aberto ou ativo em segundo plano.'}else UI.notifMsg='Sem problema. Os lembretes continuam aparecendo aqui dentro.'}catch(e){UI.notifMsg='Este ambiente não deixou ligar os avisos do navegador. Os lembretes aparecem aqui dentro e na Google Agenda.'}viewHome()};
  const tg=g('nvTog');if(tg)tg.onclick=()=>{NOT.nav=!NOT.nav;saveN();viewHome()};
- bindPush();g('nvTest').onclick=()=>{const m=msgAviso('manha')||{t:'Resumo do dia',c:'Nada urgente por aqui. Respire, está tudo guardado.',ver:''};AVISO_TESTE={key:'teste',msg:m};if(NOT.nav&&navStatus()==='granted')mostraNav(m.t,m.c,'teste');UI.notifMsg='';paintFaixa();window.scrollTo({top:0,behavior:'smooth'})}}
+ bindPush();g('nvTest').onclick=()=>{const m=msgAviso('manha')||{t:'Hoje',c:'Nada urgente.',ver:''};AVISO_TESTE={key:'teste',msg:m};if(NOT.nav&&navStatus()==='granted')mostraNav(m.t,m.c,'teste');UI.notifMsg='';paintFaixa();window.scrollTo({top:0,behavior:'smooth'})}}
 
 /* ---------- Home ---------- */
 function proxItens(){
