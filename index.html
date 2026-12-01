@@ -127,14 +127,24 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .fl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
 .fl::-webkit-scrollbar{display:none}
 .fl .lbl{font-size:12px;color:var(--muted);align-self:center;flex:none;width:58px}
-.task{display:flex;flex-direction:column;gap:12px;background:var(--surface);border-radius:22px;padding:20px;box-shadow:var(--shadow);transition:opacity .25s,transform .25s}
+.task{display:flex;flex-direction:column;gap:14px;background:var(--surface);border-radius:22px;padding:18px 18px 14px 22px;box-shadow:inset 5px 0 0 var(--c,var(--line)),var(--shadow);transition:opacity .25s,transform .25s}
 .task.leaving{opacity:0;transform:translateX(24px)}
 .task .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-.task .t{font-family:var(--f-display);font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:0;font-weight:420}
+.task .t{font-family:var(--f-display);font-size:25px;line-height:1.2;letter-spacing:-.01em;margin:0;font-weight:420}
 .task .step{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:15px}
 .task .step b{display:block;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:2px}
 .task .acts{display:flex;gap:10px}
-.task .acts .btn{flex:1}
+.task .acts .btn{flex:1;min-height:52px;font-size:16px}
+.task .acts .btn:first-child{flex:2}
+.bds{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bd{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:500;background:var(--stone);color:var(--fg);line-height:1.2}
+.bd svg{width:13px;height:13px}
+.bd.soft{background:transparent;color:var(--muted);padding-inline:2px}
+.bd.urgb{background:color-mix(in srgb,var(--terra) 30%,transparent);color:var(--terra-ink);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11.5px}
+.qa{display:flex;gap:18px;justify-content:flex-end}
+.qa .linkbtn{font-size:12.5px;font-weight:500;color:var(--muted);opacity:.85}
+.chip.mf{border-style:dashed;color:var(--muted)}
+.recx input[type=date]{width:auto;min-width:150px}
 .empty{text-align:center;padding:36px 12px;color:var(--muted)}
 .empty .big{font-family:var(--f-display);font-weight:400;font-size:26px;color:var(--fg);line-height:1.1;margin-bottom:6px}
 
@@ -362,7 +372,7 @@ const fmtH=h=>{if(!h)return'';const [a,b]=h.split(':');return (+a)+'h'+(b&&b!=='
 const diaCurto=d=>fromIso(d).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}).replace(/[.,]/g,'');
 const quandoGh=g=>g.datas&&g.datas.length?g.datas.map(diaCurto).join(' e '):'semana de '+fmt(g.semana);
 const proxDia=(wd,min=1)=>{let n=((wd-new Date().getDay()+7)%7);if(n<min)n+=7;return n};
-const visivel=t=>!t.feito&&(!t.rec||!t.due||t.due<=iso(dia(2)));
+const visivel=t=>!t.feito&&(!t.due||t.due<=(t.rec?iso(dia(2)):hojeIso()));
 const DSEM=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
 const proxOcorr=(dias,hoje)=>{for(let k=hoje?0:1;k<=7;k++){const d=dia(k);if(dias.includes((d.getDay()+6)%7))return iso(d)}return hojeIso()};
 const diasNome=rd=>{const d=[...rd].sort((a,b)=>a-b);
@@ -372,8 +382,29 @@ const diasNome=rd=>{const d=[...rd].sort((a,b)=>a-b);
  if(d.length===1)return(d[0]>=5?'Todo ':'Toda ')+nm(d[0]);
  return'Toda '+d.slice(0,-1).map(nm).join(', ')+' e '+nm(d[d.length-1])};
 const horaTxt=(h,p)=>h?fmtH(h):p?{manha:'de manhã',tarde:'à tarde',noite:'à noite'}[p]:'';
-const recTxt=t=>{const b=(t.rd&&t.rd.length)?diasNome(t.rd):recNome(t.rec);const h=horaTxt(t.rh,t.rp);return b+(h?' · '+h:'')};
-const recNome=n=>({1:'Todo dia',7:'Toda semana',14:'A cada 2 semanas',30:'Todo mês',90:'A cada 3 meses',365:'Todo ano'}[n]||`A cada ${n} dias`);
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const recBase=t=>{
+ if(t.rk==='mes'){const k=+t.rv;return k===1?'Todo mês':k===12?'Todo ano':`A cada ${k} meses`}
+ if(t.rk==='diames')return'Todo mês, dia '+t.rv;
+ if(t.rk==='ano'){const [m,d]=String(t.rv).split('-').map(Number);return`Todo ano, ${d} de ${MESES[m-1]}`}
+ if(t.rd&&t.rd.length)return diasNome(t.rd);
+ return recNome(t.rec)};
+const recTxt=t=>{const h=horaTxt(t.rh,t.rp);return recBase(t)+(h?' · '+h:'')};
+/* contas de calendário das recorrências (dia do mês, data do ano, meses) */
+const ultDia=(y,m)=>new Date(y,m+1,0).getDate();
+const addMeses=(s,k)=>{const d=fromIso(s),x=d.getDate();const t=new Date(d.getFullYear(),d.getMonth()+k,1,12);t.setDate(Math.min(x,ultDia(t.getFullYear(),t.getMonth())));return iso(t)};
+const proxDiaMes=(dd,base,incl)=>{const b=fromIso(base);for(let i=0;i<4;i++){const y=b.getFullYear(),m=b.getMonth()+i;const c=new Date(y,m,Math.min(dd,ultDia(y,m)),12);const x=iso(c);if(incl?x>=base:x>base)return x}return base};
+const proxAno=(mm,dd,base,incl)=>{const y0=fromIso(base).getFullYear();for(let i=0;i<4;i++){const y=y0+i;const c=new Date(y,mm-1,Math.min(dd,ultDia(y,mm-1)),12);const x=iso(c);if(incl?x>=base:x>base)return x}return base};
+/* próxima vez de uma tarefa recorrente. incl=true: a primeira vez (hoje já vale). Senão: depois de concluir. */
+function recNext(t,incl){
+ const hj=hojeIso(),base=(t.due&&t.due>hj)?t.due:hj;
+ if(t.rd&&t.rd.length)return proxOcorr(t.rd,!!incl);
+ if(t.rk==='diames')return proxDiaMes(+t.rv,base,!!incl);
+ if(t.rk==='ano'){const [m,d]=String(t.rv).split('-').map(Number);return proxAno(m,d,base,!!incl)}
+ if(incl)return hj;
+ if(t.rk==='mes')return addMeses(base,+t.rv);
+ return iso(dia(t.rec))}
+const recNome=n=>({1:'Todo dia',7:'Toda semana',14:'A cada 2 semanas',30:'Todo mês',90:'A cada 3 meses',365:'Todo ano'}[n]||(n>7&&n<=84&&n%7===0?`A cada ${n/7} semanas`:`A cada ${n} dias`));
 const fmt=s=>fromIso(s).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}).replace(/\./g,'');
 
 /* ---------- Exemplos ---------- */
@@ -605,9 +636,38 @@ function sugRec(t,frente){
  return null;
 }
 const RX_REC_EXPL=/\b(toda|todas|todo|todos|a cada|quinzenal\w*|semanal\w*|mensal\w*|diari\w*|dias uteis|segunda a sexta|seg a sex)\b|\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/;
+const MES_RX='janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+const ORDM=MES_RX.split('|');
+const NUMP={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12};
+/* "todo dia 5", "todo mês dia 20", "todo dia 12 de outubro", "a cada 4 semanas", "a cada 6 meses", "semestral" */
+function recNovo(texto){
+ const n0=norm(texto),n=n0.replace(/\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|doze)\b(?=\s+(?:em\s+\S+\s+)?(?:dias?|semanas?|mes|meses)\b)/g,w=>NUMP[w]);
+ const limpo=n===n0;let m;
+ const ok=(o)=>({...o,frase:limpo&&o.frase?o.frase:''});
+ const IN='(?:todo ano|todos os anos|anualmente|cada ano|todo|toda)';
+ if((m=n.match(new RegExp('\\b'+IN+'\\s*(?:em|no|na)?\\s*(?:dia\\s+)?(\\d{1,2})\\s+de\\s+('+MES_RX+')\\b'))))
+  {const d=+m[1],mm=ORDM.indexOf(m[2])+1;if(d>=1&&d<=31)return ok({n:365,rk:'ano',rv:String(mm).padStart(2,'0')+'-'+String(d).padStart(2,'0'),frase:m[0]})}
+ if((m=n.match(new RegExp('\\b'+IN+'\\s*(?:em|no|na)?\\s*(?:dia\\s+)?(\\d{1,2})\\s*/\\s*(\\d{1,2})\\b')))){
+  const d=+m[1],mm=+m[2];if(d>=1&&d<=31&&mm>=1&&mm<=12)return ok({n:365,rk:'ano',rv:String(mm).padStart(2,'0')+'-'+String(d).padStart(2,'0'),frase:m[0]})}
+ const dm=(x,fr)=>{const d=+x;return d>=1&&d<=31?ok({n:30,rk:'diames',rv:d,frase:fr}):null};
+ if((m=n.match(/\b(?:todo|todos os|cada)\s+(?:mes|meses)\s*(?:no|em)?\s*(?:o\s+)?dia\s+(\d{1,2})\b/)))return dm(m[1],m[0]);
+ if((m=n.match(/\bdia\s+(\d{1,2})\s+(?:de|do|em)?\s*(?:cada|todo)\s+mes\b/)))return dm(m[1],m[0]);
+ if((m=n.match(/\bmensal\w*\s*(?:no|em)?\s*(?:o\s+)?dia\s+(\d{1,2})\b/)))return dm(m[1],m[0]);
+ if((m=n.match(/\btodo\s+dia\s+(\d{1,2})\b(?!\d|\s*(?:[:\/]|h\b|hs\b|horas?\b|em\s+\d))/)))return dm(m[1],m[0]);
+ if((m=n.match(/\bde\s+(\d{1,3})\s+em\s+(\d{1,3})\s+(dias?|semanas?|meses|mes)\b/))&&m[1]===m[2]||(m=n.match(/\ba cada\s+(\d{1,3})\s+(dias?|semanas?|meses|mes)\b/))){
+  const k=+m[1],u=m[m.length-1];
+  if(u.startsWith('dia')&&k>=1&&k<=365)return ok({n:k,frase:m[0]});
+  if(u.startsWith('sem')&&k>=1&&k<=52)return ok({n:k*7,frase:m[0]});
+  if(u.startsWith('mes')&&k>=1&&k<=24)return ok({n:k*30,rk:'mes',rv:k,frase:m[0]})}
+ if((m=n.match(/\b(semestral\w*|a cada semestre|todo semestre)\b/)))return ok({n:180,rk:'mes',rv:6,frase:m[0]});
+ if((m=n.match(/\b(bimestral\w*)\b/)))return ok({n:60,rk:'mes',rv:2,frase:m[0]});
+ return null;
+}
 function lerRec(texto){
  const n=norm(texto);
  if(RX_INC.test(n))return null;
+ const rn=recNovo(texto);
+ if(rn){const tp=lerTempo(texto);return{n:rn.n,dias:null,rk:rn.rk||null,rv:rn.rv===undefined?null:rn.rv,frase:rn.frase||'',hora:tp.hora||'',per:tp.hora?'':tp.periodo||''}}
  let dias=null;
  if(/\b(dias uteis|dia util|segunda a sexta|seg a sex)\b/.test(n))dias=[0,1,2,3,4];
  else if(/\b(toda|todas|todo|todos)\b/.test(n)||/\b(as|aos)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)s\b/.test(n)){
@@ -679,10 +739,19 @@ function toast(msg,undo){clearTimeout(toastT);$('#toastMsg').textContent=msg;und
 $('#toastUndo').onclick=()=>{undoFn&&undoFn();$('#toast').classList.remove('show')};
 
 /* ---------- Recorrência ---------- */
-function recPicker(key,cur){
- const base=[[0,'Não repete'],[7,'Toda semana'],[14,'A cada 2 semanas'],[30,'Todo mês'],[90,'A cada 3 meses']];
- const custom=cur&&!base.some(b=>b[0]===cur);
- return`<div class="opts" style="padding:0">${base.map(([n,l])=>`<button type="button" class="chip ${(cur||0)===n?'on':''}" data-rv="${n}">${l}</button>`).join('')}<button type="button" class="chip ${custom||UI.recX===key?'on':''}" data-rv="x">${custom?recNome(cur):'A cada X dias'}</button></div>${UI.recX===key?`<form class="recx" data-recx="1">A cada <input type="number" inputmode="numeric" min="1" max="365" value="${cur||10}" aria-label="Quantidade de dias"> dias <button class="btn small" type="submit">Ok</button></form>`:''}`;
+function recPicker(key,cur,st){
+ st=st||{};const rk=st.rk||null,rdOn=!!(st.rd&&st.rd.length);
+ const base=[[0,'Não repete'],[7,'Toda semana'],[14,'A cada 2 semanas'],[28,'A cada 4 semanas'],[30,'Todo mês'],[90,'A cada 3 meses']];
+ const custom=cur&&!rk&&!rdOn&&!base.some(b=>b[0]===cur);
+ const on=(n)=>!rk&&(cur||0)===n&&(n===0||!rdOn||n!==7);
+ const ch=(v,l,o)=>`<button type="button" class="chip ${o?'on':''}" data-rv="${v}">${l}</button>`;
+ const num=(id,min,max,v,lab)=>`<input type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" aria-label="${lab}" ${id}>`;
+ const f=UI.recX;
+ const tm=rk==='ano'?String(st.rv).split('-').map(Number):[0,0];
+ return`<div class="opts" style="padding:0">${base.map(([n,l])=>ch(n,l,on(n))).join('')}${ch('m6','A cada 6 meses',rk==='mes'&&+st.rv===6)}${ch('dm','Dia do mês…',rk==='diames'||f===key+'|dm')}${ch('ya','Data do ano…',rk==='ano'||f===key+'|ya')}${ch('x',custom?recNome(cur):'A cada X dias',custom||f===key)}</div>`
+ +(f===key?`<form class="recx" data-recx="1">A cada <input type="number" inputmode="numeric" min="1" max="365" value="${cur||10}" aria-label="Quantidade de dias"> dias <button class="btn small" type="submit">Ok</button></form>`:'')
+ +(f===key+'|dm'?`<form class="recx" data-recdm="1">Todo mês, dia ${num('',1,31,rk==='diames'?st.rv:5,'Dia do mês')} <button class="btn small" type="submit">Ok</button></form>`:'')
+ +(f===key+'|ya'?`<form class="recx" data-recya="1">Todo ano em ${num('data-yd',1,31,tm[1]||hojeIso().slice(8)*1,'Dia')} de <select data-ym aria-label="Mês" style="border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;font-size:15px">${MESES.map((m,i)=>`<option value="${i+1}" ${(tm[0]||(+hojeIso().slice(5,7)))===i+1?'selected':''}>${m}</option>`).join('')}</select> <button class="btn small" type="submit">Ok</button></form>`:'');
 }
 function recDias(st){
  st=st||D;const rd=st.rd||[];
@@ -691,27 +760,36 @@ function recDias(st){
 }
 function bindRecDias(box,st,again){
  st=st||D;again=again||renderSug;const lk=()=>{if(st.lock)st.lock.rec=true};
- const set=(rd)=>{lk();st.rd=rd.length?rd:null;st.rec=rd.length?7:(st.rec||7);again()};
+ const set=(rd)=>{lk();st.rd=rd.length?rd:null;st.rk=null;st.rv=null;st.rec=rd.length?7:(st.rec||7);if('due' in st&&st.rec)st.due=recNext(st,true);again()};
  box.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rd,c=st.rd||[];set(c.includes(i)?c.filter(x=>x!==i):[...c,i].sort((a,b)=>a-b))});
  const u=box.querySelector('[data-rdu]');if(u)u.onclick=()=>set([0,1,2,3,4]);
  const h=box.querySelector('#rhIn');if(h)h.oninput=()=>{lk();st.rh=h.value;st.rp=''};
  const c=box.querySelector('#rhClr');if(c)c.onclick=()=>{lk();st.rh='';st.rp='';again()};
 }
 function bindRec(root,key,apply,again){
- root.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{if(b.dataset.rv==='x'){UI.recX=UI.recX===key?null:key;again();return}apply(Number(b.dataset.rv))});
+ root.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const v=b.dataset.rv;
+  if(v==='x'||v==='dm'||v==='ya'){const k=v==='x'?key:key+'|'+v;UI.recX=UI.recX===k?null:k;again();return}
+  if(v==='m6'){apply(180,{rk:'mes',rv:6});return}
+  apply(Number(v))});
  const f=root.querySelector('[data-recx]');
  if(f)f.onsubmit=e=>{e.preventDefault();const v=Math.max(1,Math.min(365,parseInt(f.querySelector('input').value,10)||0));if(v)apply(v)};
+ const dm=root.querySelector('[data-recdm]');
+ if(dm)dm.onsubmit=e=>{e.preventDefault();const v=parseInt(dm.querySelector('input').value,10);if(v>=1&&v<=31)apply(30,{rk:'diames',rv:v})};
+ const ya=root.querySelector('[data-recya]');
+ if(ya)ya.onsubmit=e=>{e.preventDefault();const d=parseInt(ya.querySelector('[data-yd]').value,10),m=parseInt(ya.querySelector('[data-ym]').value,10);if(d>=1&&d<=31&&m>=1&&m<=12)apply(365,{rk:'ano',rv:String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')})};
 }
-function setRec(t,n){
- const old={rec:t.rec,due:t.due};
- t.rec=n||null;delete t.rd;delete t.rh;delete t.rp;t.due=n?((t.due&&old.rec)?t.due:hojeIso()):null;
+function setRec(t,n,ex){
+ const old={rec:t.rec,due:t.due,rk:t.rk,rv:t.rv,rd:t.rd,rh:t.rh,rp:t.rp};
+ t.rec=n||null;delete t.rd;delete t.rh;delete t.rp;delete t.rk;delete t.rv;
+ if(n&&ex){t.rk=ex.rk;t.rv=ex.rv}
+ t.due=n?(ex?recNext(t,true):((t.due&&old.rec&&!old.rk)?t.due:hojeIso())):(old.rec?null:t.due);
  UI.recEdit=null;UI.recX=null;save();render();
- toast(n?recNome(n)+'. Entra na fila quando chegar a hora.':'Não repete mais',()=>{t.rec=old.rec;t.due=old.due;save();render()});
+ toast(n?recTxt(t)+'. Entra na fila quando chegar a hora.':'Não repete mais',()=>{t.rec=old.rec;t.due=old.due;['rk','rv','rd','rh','rp'].forEach(k=>{if(old[k]===undefined)delete t[k];else t[k]=old[k]});save();render()});
 }
 
 /* ---------- Captura ---------- */
 const ehJard=t=>/\b(jardim|jardinagem|grama|gramado|poda\w*|podar|rocar|rocada|cerca\w*|area externa|planta\w*|canteiro\w*|horta|mato|regar|rega|arvore\w*|mangueira|adubo\w*|jardineiro|galho\w*)\b/.test(norm(t));
-const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,rec:null,rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
+const novoD=()=>({jard:false,texto:'',frente:null,resp:null,tempo:null,passo:'',gesto:'',parar:'',gargalo:false,local:'casa',urgente:false,rec:null,rk:null,rv:null,rfrase:'',rd:null,rh:'',rp:'',tipo:null,ev:null,tp:null,prod:false,lock:{},aberto:null,lista:true});
 let D=novoD();let ULT=null;
 /* ---------- Voz ---------- */
 let DICT=undefined,SEM_LANG=false;
@@ -890,7 +968,7 @@ function sugerir(force){
  if(!D.lock.tempo)D.tempo=sugTempo(t);
  recalcTarefa();
  if(!D.lock.urgente)D.urgente=sugUrg(t,D.frente);
- if(!D.lock.rec){D.rec=lr?lr.n:sugRec(t,D.frente);D.rd=lr&&lr.dias?lr.dias:null;D.rh=lr?lr.hora:'';D.rp=lr?lr.per:''}
+ if(!D.lock.rec){D.rec=lr?lr.n:sugRec(t,D.frente);D.rk=lr?lr.rk:null;D.rv=lr?lr.rv:null;D.rfrase=lr?(lr.frase||''):'';D.rd=lr&&lr.dias?lr.dias:null;D.rh=lr?lr.hora:'';D.rp=lr?lr.per:''}
 }
 function viewAnotar(){
  const el=$('#capSheet');
@@ -933,11 +1011,9 @@ function renderSug(){
   ${field('tempo','Tempo',`<span class="pill">${T(D.tempo).nome}<span class="edit">trocar</span></span>`)}
   ${opts('tempo',TEMPOS.map(t=>`<button type="button" class="chip ${t.id===D.tempo?'on':''}" data-set="tempo" data-v="${t.id}">${t.nome}</button>`).join(''))}
   ${field('rec','Repetir',`<span class="pill">${D.rec?I.loop.replace('<svg','<svg width="13" height="13"')+'Recorrente: '+recTxt(D):'Não repete'}<span class="edit">trocar</span></span>`)}
-  ${D.aberto==='rec'?recPicker('cap',D.rec)+recDias():''}
+  ${D.aberto==='rec'?recPicker('cap',D.rec,D)+(D.rk?'':recDias()):''}
   ${field('local','Onde',`<span class="pill">${localNome(D.local)}<span class="edit">trocar</span></span>`)}
   ${opts('local',LOCAIS.map(([id,n])=>`<button type="button" class="chip ${D.local===id?'on':''}" data-set="local" data-v="${id}">${n}</button>`).join(''))}
-  <div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><label class="k" for="passo" style="width:auto">Próximo passo</label>
-   <textarea id="passo" class="step-input" rows="2">${esc(D.passo)}</textarea></div>
   <div class="row" style="flex-wrap:wrap"><label class="toggle"><input type="checkbox" id="urgCk" ${D.urgente?'checked':''}> Urgente</label>
    ${D.frente==='chacara'?`<label class="toggle"><input type="checkbox" id="jardCk" ${D.jard?'checked':''}> Com o jardineiro</label>`:''}
    ${comprar?`<label class="toggle"><input type="checkbox" id="listaCk" ${D.lista?'checked':''}> Pôr na lista de compras</label>`:''}</div>
@@ -948,10 +1024,9 @@ function renderSug(){
   if(k==='frente'){if(!D.lock.resp)D.resp=sugResp(D.texto,D.frente);if(!D.lock.urgente)D.urgente=sugUrg(D.texto,D.frente)}
   if(k==='frente'||k==='tempo')recalcTarefa();
   renderSug()});
- $('#passo').oninput=e=>{D.passo=e.target.value;D.lock.passo=true};
  $('#urgCk').onchange=e=>{D.urgente=e.target.checked;D.lock.urgente=true;renderSug()};
  const jc=$('#jardCk');if(jc)jc.onchange=e=>{D.jard=e.target.checked;D.lock.jard=true;if(!D.lock.resp)D.resp=D.jard?'Equipe':sugResp(D.texto,D.frente);renderSug()};
- bindRec(box,'cap',n=>{D.rec=n||null;D.rd=null;D.rh='';D.rp='';D.lock.rec=true;D.aberto=null;UI.recX=null;renderSug()},renderSug);
+ bindRec(box,'cap',(n,ex)=>{D.rec=n||null;D.rk=ex?ex.rk:null;D.rv=ex?ex.rv:null;D.rfrase='';D.rd=null;D.rh='';D.rp='';D.lock.rec=true;D.aberto=null;UI.recX=null;renderSug()},renderSug);
  bindRecDias(box);
  const lc=$('#listaCk');if(lc)lc.onchange=e=>{D.lista=e.target.checked};
  bindTipo(box);
@@ -959,7 +1034,7 @@ function renderSug(){
 }
 function tipoBar(){
  const opts=[['tarefa','Tarefa'],['fantasma','Fantasminha'],['compromisso','Compromisso']].filter(o=>!(D.prod&&o[0]==='tarefa'));
- const ent=D.tp&&D.tp.achou?resumoTp(D.tp):'';
+ const ent=D.tp&&D.tp.achou&&!(D.rec&&D.tipo==='tarefa')?resumoTp(D.tp):'';
  return`<div class="card" style="padding:14px 16px"><div class="eyebrow" style="margin-bottom:8px">O que é isso?</div>
   <div class="seg">${opts.map(([id,n])=>`<button type="button" class="${D.tipo===id?'on':''}" data-tipo="${id}">${n}</button>`).join('')}</div>
   ${D.prod?'<p class="note">Coisa de trabalho: vai só para a agenda de trabalho, nunca para a fila de tarefas.</p>':''}
@@ -1022,8 +1097,11 @@ function ultBox(){
 }
 function salvar(){
  const t=D.texto.trim();if(!t)return;
- const nova={id:uid(),texto:t.charAt(0).toUpperCase()+t.slice(1),frente:D.frente,resp:D.resp,tempo:D.tempo,passo:(D.passo||'').trim(),gesto:'',parar:'',gargalo:false,equipe:(D.frente==='chacara'&&D.jard)?'jardineiro':'',local:D.local||'casa',urgente:D.urgente,feito:false,criado:Date.now(),rec:D.rec||null,due:D.rec?((D.rd&&D.rd.length)?proxOcorr(D.rd,true):hojeIso()):null,ultimo:null};
+ let tit=t;if(D.rec&&D.rfrase&&!D.lock.rec){const nt=norm(t);if(nt.length===t.length){const i=nt.indexOf(D.rfrase);if(i>=0){const c=(t.slice(0,i)+' '+t.slice(i+D.rfrase.length)).replace(/\s+/g,' ').replace(/[\s,;.\-–]+$/,'').replace(/^[\s,;.\-–]+/,'').trim();if(c.length>=3)tit=c}}if(D.rh)tit=tit.replace(/(?:^|\s)(?:às|as)\s+\d{1,2}(?:h\d{0,2}|:\d{2})(?![\d\w])/i,' ').replace(/\s+/g,' ').trim()}
+ const nova={id:uid(),texto:tit.charAt(0).toUpperCase()+tit.slice(1),frente:D.frente,resp:D.resp,tempo:D.tempo,passo:'',gesto:'',parar:'',gargalo:false,equipe:(D.frente==='chacara'&&D.jard)?'jardineiro':'',local:D.local||'casa',urgente:D.urgente,feito:false,criado:Date.now(),rec:D.rec||null,due:null,ultimo:null};
+ if(D.rec&&D.rk){nova.rk=D.rk;nova.rv=D.rv}
  if(D.rec&&D.rd&&D.rd.length)nova.rd=D.rd;if(D.rec&&D.rh)nova.rh=D.rh;if(D.rec&&D.rp)nova.rp=D.rp;
+ if(nova.rec)nova.due=recNext(nova,true);
  S.tarefas.push(nova);
  let item=null;
  if(D.lista&&/\bcomprar\b/.test(norm(t))){const o=objeto(t,'comprar');if(o){item={id:uid(),texto:o.charAt(0).toUpperCase()+o.slice(1),grupo:['bebe','pets','chacara'].includes(D.frente)?D.frente:'comida',feito:false,canal:D.local==='rua'?'rua':'app',app:D.local==='rua'?'':sugApp(o)};S.compras.unshift(item)}}
@@ -1042,35 +1120,42 @@ function viewLivre(){
  if(UI.offset>=lista.length)UI.offset=0;
  const mostra=lista.slice(UI.offset,UI.offset+3);
  const nRot=S.tarefas.filter(t=>t.rec&&!t.feito).length;
+ const nAdi=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).length;
+ const nSec=(UI.fLocal!=='todos'?1:0)+(UI.fFrente!=='todos'?1:0);
+ const maisAberto=UI.fMais===true||(nSec>0&&UI.fMais!==false);
  const chips=(key,items)=>items.map(([v,n,extra=''])=>`<button type="button" class="chip ${UI[key]===v?'on':''}" data-f="${key}" data-v="${v}">${extra}${n}</button>`).join('');
  app.innerHTML=head()+`<section class="view">
-  <div><h1>Tenho um tempo <em>livre agora</em></h1><p class="lead">Três de cada vez, com as rotinas que chegaram na hora. Escolha uma e faça só o próximo passo.</p></div>
+  <div><h1>Tenho um tempo <em>livre agora</em></h1><p class="lead">Três de cada vez, com as rotinas que chegaram na hora. Escolha uma e comece.</p></div>
   <div style="margin:-14px 0 -6px">${ouvirBtn('livre')}</div>
   <div class="filters">
    <div class="fl"><span class="lbl">Tempo</span>${chips('fTempo',[['todos','Qualquer'],...TEMPOS.map(t=>[t.id,t.nome])])}</div>
-   <div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,r])])}</div>
-   <div class="fl"><span class="lbl">Onde</span>${chips('fLocal',[['todos','Qualquer lugar'],...LOCAIS.filter(l=>l[0]!=='qualquer').map(l=>[l[0],l[1]])])}</div>
-   <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>
+   <div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,r==='Eu'?'Só minha':r])])}</div>
+   <div class="fl"><button type="button" class="chip mf" id="fmais" aria-expanded="${maisAberto}">${maisAberto?'Menos filtros':'Mais filtros'}${nSec?' · '+nSec:''}</button></div>
+   ${maisAberto?`<div class="fl"><span class="lbl">Onde</span>${chips('fLocal',[['todos','Qualquer lugar'],...LOCAIS.filter(l=>l[0]!=='qualquer').map(l=>[l[0],l[1]])])}</div>
+   <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
   </div>
   ${UI.pos?posCard():''}
   <div class="stack" id="cards">${mostra.length?mostra.map(cardHtml).join(''):`<div class="empty"><div class="big">Nada por aqui.</div>Nenhuma tarefa com esses filtros. Tente “Qualquer” no tempo ou outra frente.</div>`}</div>
   ${lista.length>3?`<button type="button" class="btn ghost wide" id="mais">Ver mais 3 <span class="hint">(${lista.length} no total)</span></button>`:''}
+  ${nAdi?`<button type="button" class="btn ghost wide" id="adiadas">Ver adiadas <span class="hint">(${nAdi})</span></button>`:''}
   ${nRot?`<button type="button" class="btn ghost wide" id="rotinas">${I.loop.replace('<svg','<svg width="16" height="16"')}Ver rotinas <span class="hint">(${nRot})</span></button>`:''}
   ${bannerGh()}
   ${agendaBox('Consulta, vacina ou reunião com hora marcada? Isso mora nas agendas.')}
  </section>`;
  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UI[b.dataset.f]=b.dataset.v;UI.offset=0;UI.pos=null;saveUI();viewLivre()});
+ const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
  const m=$('#mais');if(m)m.onclick=()=>{UI.offset+=3;viewLivre()};
- app.querySelectorAll('.task').forEach(card=>{const t=S.tarefas.find(x=>x.id===card.dataset.id);bindRec(card,t.id,n=>setRec(t,n),viewLivre)});
+ app.querySelectorAll('.task').forEach(card=>{const t=S.tarefas.find(x=>x.id===card.dataset.id);bindRec(card,t.id,(n,ex)=>setRec(t,n,ex),viewLivre)});
  app.querySelectorAll('[data-recedit]').forEach(b=>b.onclick=()=>{UI.recEdit=UI.recEdit===b.dataset.recedit?null:b.dataset.recedit;UI.recX=null;viewLivre()});
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
  app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{
-   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=(t.rd&&t.rd.length)?proxOcorr(t.rd,false):iso(dia(t.rec));POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.'};save();viewLivre();return}
+   if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=recNext(t,false);POSUNDO=()=>{t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. A próxima volta em '+fmt(t.due)+'.',id:t.id};save();viewLivre();return}
    t.feito=true;t.feitoEm=Date.now();POSUNDO=()=>{t.feito=false;save()};
    const n=S.tarefas.filter(x=>x.feito&&x.feitoEm>Date.now()-864e5).length;UI.pos={msg:n>1?`Feito. ${n} hoje, sem pressa.`:'Feito. Uma a menos.'};save();viewLivre()},220)});
+ const pdu=$('#posDue');if(pdu)pdu.onchange=()=>{const t=S.tarefas.find(x=>x.id===UI.pos.id);if(t&&pdu.value){t.due=pdu.value;UI.pos.msg='Feito. A próxima volta em '+fmt(t.due)+'.';save();viewLivre()}};
  const po=$('#posOutra');if(po)po.onclick=()=>{UI.pos=null;viewLivre();const c=document.querySelector('.task');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})};
  const pd=$('#posDepois');if(pd)pd.onclick=()=>{UI.pos=null;viewLivre();toast('Tudo certo. Está tudo guardado.')};
  const pu=$('#posUndo');if(pu)pu.onclick=()=>{if(POSUNDO)POSUNDO();UI.pos=null;viewLivre()};
@@ -1080,17 +1165,19 @@ function viewLivre(){
   const t=S.tarefas.find(x=>x.id===b.dataset.skip);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{UI.pos=null;const old=t.criado;t.criado=Date.now();save();viewLivre();toast('Foi para o fim da fila',()=>{t.criado=old;save();viewLivre()})},220)});
  const rb=$('#rotinas');if(rb)rb.onclick=abreRotinas;
+ const ab=$('#adiadas');if(ab)ab.onclick=abreAdiadas;
 }
 let POSUNDO=null;
 function posCard(){
  return`<div class="card pos"><div><b>${esc(UI.pos.msg)}</b><br><span class="hint">Sem pressa. Quer pegar mais uma?</span></div>
+  ${UI.pos.id&&S.tarefas.find(x=>x.id===UI.pos.id&&x.rec)?`<div class="recx" style="margin:0">Próxima vez <input type="date" id="posDue" value="${S.tarefas.find(x=>x.id===UI.pos.id).due||''}" aria-label="Mudar a próxima vez"></div>`:''}
   <div class="acts"><button type="button" class="btn small" id="posOutra">Pegar outra</button><button type="button" class="btn small ghost" id="posDepois">Deixar pra depois</button><button type="button" class="linkbtn" style="font-size:13px" id="posUndo">Desfazer</button></div></div>`;
 }
 let E=null,E0=null;
 function editaTarefa(id){
  const t=S.tarefas.find(x=>x.id===id);if(!t)return;
  E0=JSON.stringify(t);
- E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||''};
+ E={id,texto:t.texto,passo:t.passo||'',gesto:t.gesto||'',parar:t.parar||'',frente:t.frente,tempo:t.tempo,local:t.local||'casa',urgente:!!t.urgente,resp:t.resp||'Eu',rec:t.rec||null,rk:t.rk||null,rv:t.rv===undefined?null:t.rv,due:t.due||'',rd:t.rd?[...t.rd]:null,rh:t.rh||'',rp:t.rp||''};
  UI.recX=null;pintaEdita();
 }
 function pintaEdita(){
@@ -1099,37 +1186,37 @@ function pintaEdita(){
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="edT">
   <div class="sh-head"><h2 id="edT" style="margin:0">Editar tarefa</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
   <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edTx" style="width:auto">O que é</label><input class="step-input" id="edTx" value="${esc(E.texto)}"></div>
-  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edPasso" style="width:auto">Próximo passo</label><textarea class="step-input" id="edPasso" rows="2">${esc(E.passo)}</textarea></div>
-  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edGesto" style="width:auto">Primeiro gesto</label><input class="step-input" id="edGesto" value="${esc(E.gesto)}"></div>
-  <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edParar" style="width:auto">Onde parar</label><input class="step-input" id="edParar" value="${esc(E.parar)}"></div>
   <div class="eyebrow" style="margin-top:6px">Frente</div>${ch('frente',FRENTES.map(f=>[f.id,f.nome]))}
   <div class="eyebrow" style="margin-top:6px">Onde</div>${ch('local',LOCAIS)}
   <div class="eyebrow" style="margin-top:6px">Tempo</div>${ch('tempo',TEMPOS.map(x=>[x.id,x.nome]))}
   <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,r==='Eu'?'Só minha':r]))}
   <label class="toggle" style="margin-top:8px"><input type="checkbox" id="edUrg" ${E.urgente?'checked':''}> Urgente</label>
   <div class="eyebrow" style="margin-top:8px">Repetir${E.rec?': '+esc(recTxt(E)):''}</div>
-  ${recPicker('edit',E.rec)}${E.rec?recDias(E):''}
+  ${recPicker('edit',E.rec,E)}${E.rec&&!E.rk?recDias(E):''}
+  ${E.rec?`<div class="recx">Próxima vez <input type="date" id="edDue" value="${E.due||''}" aria-label="Próxima vez"></div>`:''}
   <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" id="edSalva" style="flex:1">Salvar</button><button type="button" class="btn ghost" id="edCancela" style="flex:1">Cancelar</button></div>
   <div style="margin-top:8px"><button type="button" class="linkbtn" id="edApaga">Apagar esta tarefa</button></div>
  </div></div>`;
  const fecha=()=>{E=null;el.innerHTML=''};
  $('#shX').onclick=$('#edCancela').onclick=fecha;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fecha()};
  const bind=(id,k)=>{const n=$(id);n.oninput=()=>{E[k]=n.value}};
- bind('#edTx','texto');bind('#edPasso','passo');bind('#edGesto','gesto');bind('#edParar','parar');
+ bind('#edTx','texto');
  $('#edUrg').onchange=e=>{E.urgente=e.target.checked};
  el.querySelectorAll('[data-ek]').forEach(b=>b.onclick=()=>{E[b.dataset.ek]=b.dataset.ev2;pintaEdita()});
- bindRec(el,'edit',n=>{E.rec=n||null;E.rd=null;E.rh='';E.rp='';UI.recX=null;pintaEdita()},pintaEdita);
+ const dd=$('#edDue');if(dd)dd.onchange=()=>{E.due=dd.value};
+ bindRec(el,'edit',(n,ex)=>{E.rec=n||null;E.rk=ex?ex.rk:null;E.rv=ex?ex.rv:null;E.rd=null;E.rh='';E.rp='';E.due=n?recNext(E,true):'';UI.recX=null;pintaEdita()},pintaEdita);
  bindRecDias(el,E,pintaEdita);
  $('#edApaga').onclick=()=>{const i=E.id;fecha();delTarefa(i)};
  $('#edSalva').onclick=()=>{
   const t=S.tarefas.find(x=>x.id===E.id);if(!t){fecha();return}
   const tx=(E.texto||'').trim();if(!tx){$('#edTx').focus();toast('Dê um nome curto');return}
-  const velho=JSON.parse(E0),mudouRec=(velho.rec||null)!==E.rec||JSON.stringify(velho.rd||null)!==JSON.stringify(E.rd);
-  Object.assign(t,{texto:tx,passo:(E.passo||'').trim(),gesto:(E.gesto||'').trim(),parar:(E.parar||'').trim(),frente:E.frente,tempo:E.tempo,local:E.local,urgente:E.urgente,resp:E.resp,rec:E.rec});
+  const velho=JSON.parse(E0),mudouRec=(velho.rec||null)!==E.rec||JSON.stringify(velho.rd||null)!==JSON.stringify(E.rd)||(velho.rk||null)!==E.rk||(velho.rv??null)!==E.rv;
+  Object.assign(t,{texto:tx,frente:E.frente,tempo:E.tempo,local:E.local,urgente:E.urgente,resp:E.resp,rec:E.rec});
   if(E.rec&&E.rd&&E.rd.length)t.rd=E.rd;else delete t.rd;
   if(E.rec&&E.rh)t.rh=E.rh;else delete t.rh;
   if(E.rec&&E.rp)t.rp=E.rp;else delete t.rp;
-  if(!E.rec)t.due=null;else if(mudouRec||!t.due)t.due=(E.rd&&E.rd.length)?proxOcorr(E.rd,true):(t.due||hojeIso());
+  if(E.rec&&E.rk){t.rk=E.rk;t.rv=E.rv}else{delete t.rk;delete t.rv}
+  if(!E.rec){if(velho.rec)t.due=null}else if(E.due&&E.due!==(velho.due||''))t.due=E.due;else if(mudouRec||!t.due)t.due=recNext(t,true);
   const i=t.id;fecha();save();render();
   toast('Tarefa atualizada',()=>{const x=S.tarefas.findIndex(y=>y.id===i);if(x>=0){S.tarefas[x]=velho;save();render()}});
  };
@@ -1139,23 +1226,31 @@ function delTarefa(id,depois){
  const [t]=S.tarefas.splice(idx,1);UI.recEdit=UI.adiar=null;save();(depois||render)();
  toast('Apagada: '+(t.texto.length>34?t.texto.slice(0,33)+'…':t.texto),()=>{S.tarefas.splice(Math.min(idx,S.tarefas.length),0,t);save();(depois||render)()});
 }
+const IRELOGIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function cardHtml(t){
  const aberto=UI.recEdit===t.id;
- const recRow=t.rec
-  ?`<div class="recrow"><div class="line"><button type="button" class="cyc" data-recedit="${t.id}" aria-expanded="${aberto}">${I.loop}${recTxt(t)}</button>${t.ultimo?`<span class="hint">Última vez: ${fmt(t.ultimo)}</span>`:''}</div>${aberto?recPicker(t.id,t.rec):''}</div>`
-  :`<div class="recrow"><div class="line"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-recedit="${t.id}">Repetir…</button></div>${aberto?recPicker(t.id,0):''}</div>`;
- const acts=t.rec
-  ?`<button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-adiar="${t.id}">Adiar</button>`
-  :`<button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-skip="${t.id}">Agora não</button>`;
- const adiar=t.rec&&UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
- return`<article class="task" data-id="${t.id}">
-    <div class="meta">${dot(t.frente)}<span>${F(t.frente).nome}</span><span>·</span><span>${T(t.tempo).nome}</span><span>·</span><span>${esc(t.resp)}</span>${t.urgente?'<span class="urg" style="margin-left:auto">Urgente</span>':''}</div>
+ const f=F(t.frente);
+ const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span><span class="bd">${IRELOGIO}${T(t.tempo).nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-recedit="${t.id}" aria-expanded="${aberto}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>`;
+ const painel=aberto?`<div class="recrow">${recPicker(t.id,t.rec||0,t)}${t.ultimo?`<span class="hint">Última vez: ${fmt(t.ultimo)}</span>`:''}</div>`:'';
+ const adiar=UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
+ return`<article class="task" data-id="${t.id}" style="--c:var(--${f.c})">
+    <div class="bds">${badges}</div>
     <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${esc(t.texto)}</h3>
-    ${t.passo?`<div class="step"><b>Próximo passo</b>${esc(t.passo)}</div>`:''}
-    ${recRow}
-    <div class="acts">${acts}</div>${adiar}
-    <div style="margin-top:6px;display:flex;gap:16px"><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" style="font-size:13px;font-weight:500" data-del="${t.id}">Apagar</button></div>
+    ${painel}
+    <div class="acts"><button type="button" class="btn" data-done="${t.id}">Feito</button><button type="button" class="btn ghost" data-adiar="${t.id}">Adiar</button></div>${adiar}
+    <div class="qa">${t.rec?'':`<button type="button" class="linkbtn" data-recedit="${t.id}">Repetir…</button>`}<button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>
    </article>`;
+}
+function abreAdiadas(){
+ const l=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).sort((a,b)=>a.due.localeCompare(b.due));
+ const el=$('#sheet');
+ el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adT">
+  <div class="sh-head"><h2 id="adT" style="margin:0">Adiadas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
+  <p class="hint" style="margin:0;font-size:15px">Guardadas, sem pressa. Cada uma volta sozinha no dia marcado.</p>
+  <div class="card" style="padding-block:6px"><div class="list">${l.length?l.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>volta em ${fmt(t.due)}</small></span><button type="button" class="btn small ghost" data-back="${t.id}">Trazer de volta</button></div>`).join(''):'<div class="empty">Nada adiado.</div>'}</div></div>
+  </div></div>`;
+ $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
+ el.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.back);const old=t.due;t.due=null;save();abreAdiadas();toast('Voltou para a fila',()=>{t.due=old;save();abreAdiadas()})});
 }
 function abreRotinas(){
  const rs=S.tarefas.filter(t=>t.rec&&!t.feito).sort((a,b)=>a.due.localeCompare(b.due));
@@ -1261,6 +1356,19 @@ function viewAgendas(){
   ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
   <div class="stack">${dias.map(o=>{const d=dia(o),k=iso(d);const gs=S.fantasmas.filter(g=>on[g.cal]&&g.datas.includes(k));const es=evs.filter(e=>e.data===k).sort((a,b)=>(a.hora||'00').localeCompare(b.hora||'00'));const [a,b]=nomeDia(o,d);
    return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
+  <details class="how"><summary>Como ligar com a Google Agenda de verdade</summary><div class="body">
+   <p>Este protótipo roda só no navegador, então ainda não enxerga as contas Google. Por enquanto os compromissos daqui são um espelho que vocês organizam à mão, e cada um tem o botão “Criar na Google Agenda”.</p>
+   <h3>Já dá para fazer hoje</h3>
+   <ol>
+    <li>No Google Agenda, crie a agenda <b>Do casal</b> (Configurações › Adicionar agenda › Criar nova agenda) e compartilhe com ele, com permissão para fazer alterações.</li>
+    <li>Ele compartilha a agenda dele com o seu e-mail pessoal, com “ver todos os detalhes”.</li>
+    <li>Na sua conta de trabalho, compartilhe a agenda com o seu e-mail pessoal. Se for conta de empresa, pode ser que só “livre/ocupado” seja permitido.</li>
+    <li>Use no Google as mesmas cores daqui: lavanda para a pessoal, azul-névoa para o trabalho, sálvia para o casal e terracota para a dele.</li>
+   </ol>
+   <p style="margin-top:10px">Assim, o app do Google no celular já mostra as quatro juntas, cada uma com a sua cor.</p>
+   <h3>Depois, para esta tela mostrar os eventos reais</h3>
+   <p>Há dois caminhos. O primeiro é conectar o Google Agenda aqui no Claude: aí eu consigo ler as quatro agendas e montar esta visão com os eventos de verdade quando vocês pedirem. O segundo é transformar o protótipo num app com login Google, que lê as agendas sozinho. Esse caminho pede um pequeno servidor e a autorização de cada conta.</p>
+  </div></details>
  </section>`;
  app.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const k=b.dataset.cal;on[k]=!on[k];if(!Object.values(on).some(Boolean))on[k]=true;saveUI();viewAgendas()});
  $('#wPrev').onclick=()=>{UI.agOff=Math.max(0,start-7);saveUI();viewAgendas()};
@@ -1584,7 +1692,7 @@ function ttsFalar(key,linhas,el){
 }
 function ttsTexto(key){
  if(key==='livre'){const l=filtradas().slice(UI.offset,UI.offset+3);if(!l.length)return['Nenhuma tarefa com esses filtros agora.'];
-  return['Tempo livre. '+(l.length===1?'Uma tarefa.':l.length+' tarefas.'),...l.map((t,i)=>`${['Primeira','Segunda','Terceira'][i]}: ${t.texto}. Próximo passo: ${t.passo||'comece por olhar o lugar'}.`),'É só isso. Escolha uma.']}
+  return['Tempo livre. '+(l.length===1?'Uma tarefa.':l.length+' tarefas.'),...l.map((t,i)=>`${['Primeira','Segunda','Terceira'][i]}: ${t.texto}.`),'É só isso. Escolha uma.']}
  if(key==='gh'){const hi=hojeIso(),fim=iso(dia(7));const gs=fantasmasProx();const evs=S.eventos.filter(e=>e.data>=hi&&e.data<=fim).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   const L=['Próximos sete dias.'];
   if(evs.length){L.push(evs.length===1?'Um compromisso.':evs.length+' compromissos.');evs.slice(0,6).forEach(e=>L.push(`${diaFala(e.data)}${e.hora?', '+horaFala(e.hora):''}: ${e.titulo}.`))}else L.push('Nenhum compromisso marcado.');
@@ -1950,7 +2058,6 @@ async function dadosLigar(url,chave){
  DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
  return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
 let GS={est:null,msg:'',carregando:false};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
 const CALS_G=[['casal','Do casal'],['pessoal','Minha pessoal'],['trabalho','Meu trabalho'],['dele','Dele']];
 function googleCard(){
@@ -1962,7 +2069,6 @@ function googleCard(){
  const u=e.ult;
  return t+`<p class="hint" style="margin:0 0 6px">Contas conectadas: ${e.contas.length?e.contas.map(esc).join(', '):'nenhuma ainda'}.${Object.keys(e.erros||{}).length?' Atenção: '+esc(Object.values(e.erros)[0]):''}</p>
   <div class="hchips"><input class="step-input" id="gsConta" style="font-size:16px;max-width:9em" placeholder="nome (ex.: eu)" value="${e.contas.length?'':'eu'}" autocapitalize="off"><button type="button" class="btn small" id="gsLiga">Conectar conta Google</button></div>
-  ${e.contas.length&&!Object.keys(e.calendarios||{}).length?'<p class="hint" style="margin:6px 0 0">Conectou, mas não consegui listar as agendas do Google. '+esc(Object.values(e.erros||{})[0]||'')+'</p>':''}
   ${e.contas.length?CALS_G.map(([k,n])=>{const m=e.mapa[k];return`<label class="nrow"><span style="flex:1">${n}</span><select class="step-input" data-gm="${k}" style="max-width:55%;font-size:15px">${opts(m?m.conta+'||'+m.calId:'')}</select></label>`}).join('')+`<div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="gsSalva">Salvar e sincronizar</button></div>`:''}
   ${u?`<p class="hint" style="margin:6px 0 0">Última conferência: ${new Date(u.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. ${u.novosApp||0} novos aqui, ${u.criadosG||0} enviados ao Google.${(u.erros&&u.erros.length)?' Problema: '+esc(u.erros[0]):''}</p>`:''}
   ${GS.msg?`<p class="hint" style="margin:6px 0 0">${esc(GS.msg)}</p>`:''}`}
@@ -1984,7 +2090,6 @@ function dadosCard(){
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
 function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
- if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
  const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
