@@ -1415,16 +1415,19 @@ function abreAdiadas(){
  el.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.back);const old=t.due;t.due=null;save();abreAdiadas();toast('Voltou para a fila',()=>{t.due=old;save();abreAdiadas()})});
 }
 function abreRotinas(){
+ const hj=hojeIso(),lim=addD(hj,7);
  const rs=S.tarefas.filter(t=>t.rec&&!t.feito).sort((a,b)=>a.due.localeCompare(b.due));
+ const grupos=[['Na fila agora',rs.filter(t=>t.due<=hj)],['Perto de voltar',rs.filter(t=>t.due>hj&&t.due<=lim)],['Mais pra frente',rs.filter(t=>t.due>lim)]];
+ const linha=t=>`<div class="rot">${dot(t.frente)}<span class="tx" data-redit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${esc(t.texto)}<small>${esc(recTxt(t))}${t.due>hj?' · volta em '+fmt(t.due):''}</small></span>${t.due>hj?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}<button type="button" class="x" data-rdel="${t.id}" aria-label="Apagar ${esc(t.texto)}">×</button></div>`;
  const el=$('#sheet');
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rtT">
   <div class="sh-head"><h2 id="rtT" style="margin:0">Rotinas</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
-  <div class="card" style="padding-block:6px"><div class="list">${rs.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}<small>${recTxt(t)} · ${t.due<=hojeIso()?'na fila agora':'volta em '+fmt(t.due)}</small></span>${t.due>hojeIso()?`<button type="button" class="btn small ghost" data-pull="${t.id}">Puxar</button>`:''}<button type="button" class="btn small ghost" data-redit="${t.id}" aria-label="Editar ${esc(t.texto)}">Editar</button><button type="button" class="btn small ghost" data-rdel="${t.id}" aria-label="Apagar ${esc(t.texto)}">Apagar</button></div>`).join('')}</div></div>
+  ${rs.length?grupos.filter(g=>g[1].length).map(([n,l])=>`<div><div class="gtit" style="margin:4px 0 2px">${n} <span style="opacity:.7">${l.length}</span></div><div class="card" style="padding-block:2px"><div class="list">${l.map(linha).join('')}</div></div></div>`).join(''):'<div class="empty">Nenhuma rotina.</div>'}
   </div></div>`;
  $('#shX').onclick=fechaShare;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fechaShare()};
- el.querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>editaTarefa(b.dataset.redit));
+ el.querySelectorAll('[data-redit]').forEach(b=>{b.onclick=()=>editaTarefa(b.dataset.redit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editaTarefa(b.dataset.redit)}}});
  el.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>delTarefa(b.dataset.rdel,abreRotinas));
- el.querySelectorAll('[data-pull]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.pull);const old=t.due;t.due=hojeIso();save();abreRotinas();toast('Entrou na fila de hoje',()=>{t.due=old;save();abreRotinas()})});
+ el.querySelectorAll('[data-pull]').forEach(b=>b.onclick=()=>{const t=S.tarefas.find(x=>x.id===b.dataset.pull);const old=t.due;t.due=hojeIso();save();abreRotinas();toast('Entrou na fila',()=>{t.due=old;save();abreRotinas()})});
 }
 
 /* ---------- Fantasminhas ---------- */
