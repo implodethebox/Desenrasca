@@ -189,6 +189,9 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .dayhead b{font-family:var(--f-display);font-weight:420;font-size:21px;letter-spacing:-.01em}
 .dayhead span{font-size:13px;color:var(--muted)}
 .ev{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start;background:var(--surface);border-radius:16px;padding:12px 14px;border:0;text-align:left;width:100%;box-shadow:inset 4px 0 0 var(--c)}
+.hl .it.pas,.ev.pas{opacity:.5}
+.ev.pas{background:transparent;box-shadow:none;border:1px dashed var(--line)}
+.ev.pas .ti{font-weight:400}
 .ev .h{font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted);padding-top:1px}
 .ev .ti{font-size:15px;font-weight:500;line-height:1.3}
 .ev .lb{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--c-ink);background:color-mix(in srgb,var(--c) 32%,transparent);border-radius:999px;padding:3px 9px}
@@ -1528,7 +1531,7 @@ function viewAgendas(){
   <div class="weeknav"><button type="button" class="btn ghost small" id="wPrev" ${start===0?'disabled':''} aria-label="Semana anterior">‹</button><b>${rot}</b><button type="button" class="btn ghost small" id="wNext" aria-label="Próxima semana">›</button></div>
   ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
   <div class="stack">${dias.map(o=>{const d=dia(o),k=iso(d);const gs=S.fantasmas.filter(g=>on[g.cal]&&g.datas.includes(k));const es=evs.filter(e=>e.data===k).sort((a,b)=>(a.hora||'00').localeCompare(b.hora||'00'));const [a,b]=nomeDia(o,d);
-   return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
+   return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev${jaPassou(e.data,e.hora)?' pas':''}" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
  </section>`;
  app.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const k=b.dataset.cal;on[k]=!on[k];if(!Object.values(on).some(Boolean))on[k]=true;saveUI();viewAgendas()});
  $('#wPrev').onclick=()=>{UI.agOff=Math.max(0,start-7);saveUI();viewAgendas()};
@@ -2083,11 +2086,12 @@ function bindNotif(){
  bindPush();g('nvTest').onclick=()=>{const m=msgAviso('manha')||{t:'Hoje',c:'Nada urgente.',ver:''};AVISO_TESTE={key:'teste',msg:m};if(NOT.nav&&navStatus()==='granted')mostraNav(m.t,m.c,'teste');UI.notifMsg='';paintFaixa();window.scrollTo({top:0,behavior:'smooth'})}}
 
 /* ---------- Home ---------- */
+function jaPassou(d,h){const hi=hojeIso();if(d<hi)return true;if(d>hi||!h)return false;const n=new Date();return h<String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
 function proxItens(){
  const hi=hojeIso(),fim=iso(dia(7));
  const ev=S.eventos.filter(e=>e.data>=hi&&e.data<=fim).map(e=>({k:'ev',d:e.data,h:e.hora||'',t:e.titulo}));
  const gh=fantasmasProx().map(g=>({k:'gh',d:(g.datas&&g.datas.filter(x=>x>=hi)[0])||(g.semana>hi?g.semana:hi),h:g.hora||'',t:g.titulo,w:g.datas&&g.datas.length?'':quandoGh(g)}));
- return[...ev,...gh].sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))}
+ return[...ev,...gh].map(x=>({...x,pas:x.k==='ev'&&jaPassou(x.d,x.h)})).sort((a,b)=>(a.pas?1:0)-(b.pas?1:0)||(a.d+a.h).localeCompare(b.d+b.h))}
 const HKEY=KEY+'.home';
 const HBLOCOS=[['urgentes','Para olhar primeiro'],['prox','Próximos 7 dias'],['livre','Tempo livre agora'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
 const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true}});
@@ -2120,7 +2124,7 @@ function viewHome(){
    ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
   prox:`<div class="hc"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
-   ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
+   ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}${x.pas?' pas':''}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
   livre:`<div class="hc"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
