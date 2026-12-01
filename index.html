@@ -388,6 +388,7 @@ const FRENTES=[
  {id:'comida',nome:'Comida e Compras',c:'ocre'},{id:'cozinheira',nome:'Cozinheira',c:'rose'},
  {id:'faxineira',nome:'Faxineira',c:'teal'},{id:'baba',nome:'Babá',c:'lav'}];
 const RESP=['Eu','Marido','Ambos','Equipe'];
+const RN=r=>({Eu:'Mariana',Marido:'Pedro'}[r]||r||'');
 const TEMPOS=[{id:'curto',nome:'5–10 min'},{id:'medio',nome:'30–45 min'},{id:'rua',nome:'Na rua'}];
 const CALS=[
  {id:'pessoal',nome:'Minha pessoal',sub:'Conta pessoal',c:'lav'},
@@ -1149,8 +1150,8 @@ function renderSug(){
   <div class="sugg-head"><span class="eyebrow">Sugestão</span>${D.urgente?'<span class="urg">Urgente</span>':''}</div>
   ${field('frente','Frente',`<span class="pill">${dot(D.frente)}${F(D.frente).nome}<span class="edit">trocar</span></span>`)}
   ${opts('frente',FRENTES.map(f=>`<button type="button" class="chip ${f.id===D.frente?'on':''}" data-set="frente" data-v="${f.id}">${dot(f.id)}${f.nome}</button>`).join(''))}
-  ${field('resp','Quem faz',`<span class="pill">${D.resp}<span class="edit">trocar</span></span>`)}
-  ${opts('resp',RESP.map(r=>`<button type="button" class="chip ${r===D.resp?'on':''}" data-set="resp" data-v="${r}">${r}</button>`).join(''))}
+  ${field('resp','Quem faz',`<span class="pill">${esc(RN(D.resp))}<span class="edit">trocar</span></span>`)}
+  ${opts('resp',RESP.map(r=>`<button type="button" class="chip ${r===D.resp?'on':''}" data-set="resp" data-v="${r}">${RN(r)}</button>`).join(''))}
   <button type="button" class="row" data-dp="cap"><span class="k">Data e repetição</span><span class="v"><span class="pill">${dpPill(D,D.ini||(D.rec?recNext(D,true):''))}<span class="edit">trocar</span></span></span></button>
   ${field('nota','Link ou nota',`<span class="pill">${D.nota?'Com '+(soUrl(D.nota)?'link':'nota'):'Opcional'}<span class="edit">${D.nota?'trocar':'incluir'}</span></span>`)}
   ${D.aberto==='nota'?`<textarea id="notaIn" rows="3" placeholder="Cole um link ou escreva uma observação" style="width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5;margin-bottom:8px">${esc(D.nota)}</textarea>`:''}
@@ -1279,7 +1280,7 @@ function viewLivre(){
   <div class="filters">
    <div class="fl onde" role="group" aria-label="Onde estou agora"><span class="lbl">Onde estou</span>${chips('fLocal',[['todos','Qualquer lugar'],['casa','Dentro de casa'],['fora','Área externa'],['rua','Na rua'],['online','App / Online']])}</div>
    <div class="fl"><button type="button" class="chip mf" id="fmais" aria-expanded="${maisAberto}">Filtros${nSec?' · '+nSec:''}</button></div>
-   ${maisAberto?`<div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,r==='Eu'?'Só minha':r])])}</div>
+   ${maisAberto?`<div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,RN(r)])])}</div>
    <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
   </div>
   ${UI.pos?posCard():''}
@@ -1338,7 +1339,7 @@ function pintaEdita(){
   <div class="row" style="flex-direction:column;align-items:stretch;gap:6px"><label class="k" for="edTx" style="width:auto">O que é</label><input class="step-input" id="edTx" value="${esc(E.texto)}"></div>
   <div class="eyebrow" style="margin-top:6px">Frente</div>${ch('frente',FRENTES.map(f=>[f.id,f.nome]))}
   <div class="eyebrow" style="margin-top:6px">Onde</div>${ch('local',LOCAIS)}
-  <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,r==='Eu'?'Só minha':r]))}
+  <div class="eyebrow" style="margin-top:6px">Quem faz</div>${ch('resp',RESP.map(r=>[r,RN(r)]))}
   <label class="toggle" style="margin-top:8px"><input type="checkbox" id="edUrg" ${E.urgente?'checked':''}> Urgente</label>
   <div class="eyebrow" style="margin-top:8px">Link ou nota (opcional)</div>
   <textarea id="edNota" rows="3" placeholder="Cole um link ou escreva uma observação" style="width:100%;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;font-size:16px;line-height:1.5">${esc(E.nota)}</textarea>
@@ -1380,7 +1381,7 @@ function delTarefa(id,depois){
 const IRELOGIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function cardHtml(t){
  const f=F(t.frente);
- const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-dpt="${t.id}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${t.resp==='Eu'?'Só minha':esc(t.resp)}</span>${t.nota?(soUrl(t.nota)?`<a class="notab lk" href="${esc(soUrl(t.nota))}" target="_blank" rel="noopener" aria-label="Abrir o link da tarefa">${I_NOTA}</a>`:`<button type="button" class="notab" data-nota="${t.id}" aria-expanded="${!!(UI.notaAb&&UI.notaAb[t.id])}" aria-label="Ver a nota da tarefa">${I_NOTA}</button>`):''}`;
+ const badges=`<span class="bd"><span class="dot" style="--c:var(--${f.c})"></span>${f.nome}</span>${t.urgente?'<span class="bd urgb">Urgente</span>':''}${t.rec?`<button type="button" class="cyc" data-dpt="${t.id}" aria-label="Repete: ${esc(recTxt(t))}. Toque para mudar">${I.loop}${esc(recTxt(t))}</button>`:''}<span class="bd soft">${esc(RN(t.resp))}</span>${t.nota?(soUrl(t.nota)?`<a class="notab lk" href="${esc(soUrl(t.nota))}" target="_blank" rel="noopener" aria-label="Abrir o link da tarefa">${I_NOTA}</a>`:`<button type="button" class="notab" data-nota="${t.id}" aria-expanded="${!!(UI.notaAb&&UI.notaAb[t.id])}" aria-label="Ver a nota da tarefa">${I_NOTA}</button>`):''}`;
  const notabox=(t.nota&&!soUrl(t.nota)&&UI.notaAb&&UI.notaAb[t.id])?`<div class="notabox">${linkTxt(t.nota)}</div>`:'';
  const adiar=UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:'';
  return`<article class="task" data-id="${t.id}" style="--c:var(--${f.c})">
@@ -1690,7 +1691,7 @@ async function decodifica(txt){
 function resumo(){
  const pend=S.tarefas.filter(visivel);
  let s='Desenrasca · o que está pendente\n';
- FRENTES.forEach(f=>{const ts=pend.filter(t=>t.frente===f.id);if(ts.length)s+=`\n${f.nome.toUpperCase()}\n`+ts.map(t=>`• ${t.texto} (${t.resp})${t.rec?' ↻ '+recTxt(t):''}${t.urgente?' !':''}`).join('\n')+'\n'});
+ FRENTES.forEach(f=>{const ts=pend.filter(t=>t.frente===f.id);if(ts.length)s+=`\n${f.nome.toUpperCase()}\n`+ts.map(t=>`• ${t.texto} (${RN(t.resp)})${t.rec?' ↻ '+recTxt(t):''}${t.urgente?' !':''}`).join('\n')+'\n'});
  const fg=fantasmasProx();if(fg.length)s+='\nFANTASMINHAS (não confirmados)\n'+fg.map(g=>`• ${g.titulo}, ${quandoGh(g)}${g.hora?' por volta das '+fmtH(g.hora):''}`).join('\n')+'\n';
  const c=S.compras.filter(i=>!i.feito);if(c.length)s+='\nCOMPRAS\n'+c.map(i=>'• '+i.texto).join('\n')+'\n';
  const ev=S.eventos.filter(e=>e.cal==='casal'&&e.data>=iso(dia(0))&&e.data<=iso(dia(13))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
