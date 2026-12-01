@@ -506,7 +506,7 @@ try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
 if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
-function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
+function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,foco,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
 
 /* fotos em IndexedDB (cabem mais que no localStorage) */
 const fotoCache={};
@@ -1260,9 +1260,10 @@ function salvar(){
 
 /* ---------- Tempo livre ---------- */
 const tier=t=>t.urgente?0:(t.rec&&t.due<=hojeIso())?2:!t.rec?3:4;
+const fk=t=>t.urgente?0:(UI.foco&&t.frente===UI.foco?1:2);
 function filtradas(){
  return S.tarefas.filter(t=>(!t.rec||!t.due||t.due<=hojeIso())&&visivel(t)&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
-  .sort((a,b)=>tier(a)-tier(b)||(a.rec&&b.rec?a.due.localeCompare(b.due):a.criado-b.criado));
+  .sort((a,b)=>fk(a)-fk(b)||tier(a)-tier(b)||(a.rec&&b.rec?a.due.localeCompare(b.due):a.criado-b.criado));
 }
 function vazioLivre(nTodas){
  const disp=S.tarefas.filter(t=>(!t.rec||!t.due||t.due<=hojeIso())&&visivel(t)).length;
@@ -1289,6 +1290,7 @@ function viewLivre(){
    ${maisAberto?`<div class="fl"><span class="lbl">Quem</span>${chips('fResp',[['todos','Todos'],...RESP.map(r=>[r,RN(r)])])}</div>
    <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
   </div>
+  ${UI.foco&&UI.fFrente==='todos'&&F(UI.foco)?`<div class="hint" style="display:flex;gap:10px;align-items:center">${dot(UI.foco)}<span>Em foco: ${esc(F(UI.foco).nome)}</span><button type="button" class="linkbtn" id="sdFoco">Sair do foco</button></div>`:''}
   ${UI.pos?posCard():''}
   <div class="stack" id="cards">${mostra.length?mostra.map(cardHtml).join(''):vazioLivre(nTodas)}</div>
   ${lista.length>3?`<button type="button" class="btn ghost wide" id="mais">Mais 3</button>`:''}
@@ -1298,17 +1300,18 @@ function viewLivre(){
   ${bannerGh()}
   ${agendaBox('Consulta, vacina ou reunião com hora marcada? Isso mora nas agendas.')}
  </section>`;
- app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UI[b.dataset.f]=b.dataset.v;UI.offset=0;UI.pos=null;saveUI();viewLivre()});
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UI[b.dataset.f]=b.dataset.v;if(b.dataset.f==='fFrente')UI.foco=b.dataset.v==='todos'?null:b.dataset.v;UI.offset=0;UI.pos=null;saveUI();viewLivre()});
  const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
  const m=$('#mais');if(m)m.onclick=()=>{UI.offset+=3;viewLivre()};
  app.querySelectorAll('.vtodas').forEach(b=>b.onclick=abreTodas);
+ const sf=$('#sdFoco');if(sf)sf.onclick=()=>{UI.foco=null;UI.offset=0;viewLivre()};
  const lf=$('#limpaF');if(lf)lf.onclick=()=>{UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.offset=0;saveUI();viewLivre()};
  const vc=$('#vComp');if(vc)vc.onclick=()=>go('compras');
  app.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{const k=b.dataset.nota;UI.notaAb=UI.notaAb||{};UI.notaAb[k]=!UI.notaAb[k];viewLivre()});
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
  app.querySelectorAll('[data-adn]').forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.adn.split('|');const t=S.tarefas.find(x=>x.id===id);const old=t.due;t.due=iso(dia(+d));if(t.rec&&t.rd&&t.rd.length)t.due=proxDiaSem(t.rd,t.due,true);UI.adiar=null;save();viewLivre();toast(+d===1?'Sem pressa. Volta amanhã.':'Sem pressa. Volta em '+fmt(t.due)+'.',()=>{t.due=old;save();viewLivre()})});
  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{
-  const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');
+  const t=S.tarefas.find(x=>x.id===b.dataset.done);b.closest('.task').classList.add('leaving');if(t&&t.frente)UI.foco=t.frente;
   setTimeout(()=>{
    if(t.rec){const old={due:t.due,ultimo:t.ultimo};t.ultimo=hojeIso();t.due=recNext(t,false);
     if(t.fim&&t.due>t.fim){t.feito=true;t.feitoEm=Date.now();POSUNDO=()=>{t.feito=false;delete t.feitoEm;t.due=old.due;t.ultimo=old.ultimo;save()};UI.pos={msg:'Feito. Essa foi a última vez.'};save();viewLivre();return}
