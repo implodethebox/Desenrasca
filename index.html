@@ -1963,6 +1963,7 @@ async function dadosLigar(url,chave){
  DS={on:true,url,chave,base:null,ult:0,erro:''};saveDS();await dadosSync();
  return DS.erro||'Pronto: o que um anotar aparece no outro sozinho.'}
 let GS={est:null,msg:'',carregando:false};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
 const CALS_G=[['casal','Do casal'],['pessoal','Minha pessoal'],['trabalho','Meu trabalho'],['dele','Dele']];
 function googleCard(){
@@ -1974,6 +1975,7 @@ function googleCard(){
  const u=e.ult;
  return t+`<p class="hint" style="margin:0 0 6px">Contas conectadas: ${e.contas.length?e.contas.map(esc).join(', '):'nenhuma ainda'}.${Object.keys(e.erros||{}).length?' Atenção: '+esc(Object.values(e.erros)[0]):''}</p>
   <div class="hchips"><input class="step-input" id="gsConta" style="font-size:16px;max-width:9em" placeholder="nome (ex.: eu)" value="${e.contas.length?'':'eu'}" autocapitalize="off"><button type="button" class="btn small" id="gsLiga">Conectar conta Google</button></div>
+  ${e.contas.length&&!Object.keys(e.calendarios||{}).length?'<p class="hint" style="margin:6px 0 0">Conectou, mas não consegui listar as agendas do Google. '+esc(Object.values(e.erros||{})[0]||'')+'</p>':''}
   ${e.contas.length?CALS_G.map(([k,n])=>{const m=e.mapa[k];return`<label class="nrow"><span style="flex:1">${n}</span><select class="step-input" data-gm="${k}" style="max-width:55%;font-size:15px">${opts(m?m.conta+'||'+m.calId:'')}</select></label>`}).join('')+`<div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="gsSalva">Salvar e sincronizar</button></div>`:''}
   ${u?`<p class="hint" style="margin:6px 0 0">Última conferência: ${new Date(u.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. ${u.novosApp||0} novos aqui, ${u.criadosG||0} enviados ao Google.${(u.erros&&u.erros.length)?' Problema: '+esc(u.erros[0]):''}</p>`:''}
   ${GS.msg?`<p class="hint" style="margin:6px 0 0">${esc(GS.msg)}</p>`:''}`}
@@ -1995,6 +1997,7 @@ function dadosCard(){
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
 function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
+ if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
  const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
