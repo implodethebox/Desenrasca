@@ -1,8 +1,5 @@
 name: Publicar servidor de avisos (Cloudflare)
 on:
-  push:
-    branches: [main]
-    paths: ['servidor/**']
   workflow_dispatch:
 jobs:
   deploy:
