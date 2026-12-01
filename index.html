@@ -1261,7 +1261,7 @@ function salvar(){
 /* ---------- Tempo livre ---------- */
 const tier=t=>t.urgente?0:(t.rec&&t.due<=hojeIso())?2:!t.rec?3:4;
 function filtradas(){
- return S.tarefas.filter(t=>!t.rec&&visivel(t)&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
+ return S.tarefas.filter(t=>(!t.rec||t.due<=hojeIso())&&visivel(t)&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
   .sort((a,b)=>tier(a)-tier(b)||(a.rec&&b.rec?a.due.localeCompare(b.due):a.criado-b.criado));
 }
 function viewLivre(){
@@ -1271,7 +1271,7 @@ function viewLivre(){
  const nRot=S.tarefas.filter(t=>t.rec&&!t.feito).length;
  const nAdi=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).length;
  const nSec=(UI.fFrente!=='todos'?1:0)+(UI.fResp!=='todos'?1:0);
- const nTodas=S.tarefas.filter(t=>!t.feito&&!t.rec).length;
+ const nTodas=S.tarefas.filter(t=>!t.feito&&(!t.rec||t.due<=hojeIso())).length;
  const nComp=S.compras.filter(c=>!c.feito).length;
  const maisAberto=UI.fMais===true||(nSec>0&&UI.fMais!==false);
  const chips=(key,items)=>items.map(([v,n,extra=''])=>`<button type="button" class="chip ${UI[key]===v?'on':''}" data-f="${key}" data-v="${v}">${extra}${n}</button>`).join('');
@@ -1396,7 +1396,7 @@ function cardHtml(t){
 }
 function abreTodas(){
  const hj=hojeIso();
- const l=S.tarefas.filter(t=>!t.feito&&!t.rec).sort((a,b)=>(a.urgente?0:1)-(b.urgente?0:1)||(a.due||'').localeCompare(b.due||'')||a.criado-b.criado);
+ const l=S.tarefas.filter(t=>!t.feito&&(!t.rec||t.due<=hojeIso())).sort((a,b)=>(a.urgente?0:1)-(b.urgente?0:1)||(a.due||'').localeCompare(b.due||'')||a.criado-b.criado);
  const el=$('#sheet');
  const quando=t=>t.rec?recTxt(t)+(t.due>hj?' · volta em '+fmt(t.due):''):(t.due&&t.due>hj?'para '+fmt(t.due):'');
  const grupo=FRENTES.map(f=>{const ts=l.filter(t=>t.frente===f.id);return ts.length?`<div class="gtit">${esc(f.nome)}</div><div class="list">${ts.map(t=>`<div class="rot">${dot(t.frente)}<span class="tx">${esc(t.texto)}${t.urgente?' <span class="bd urgb">Urgente</span>':''}<small>${esc(localNome(localDe(t)))}${quando(t)?' · '+esc(quando(t)):''}</small></span><button type="button" class="btn small ghost" data-tedit="${t.id}" aria-label="Editar ${esc(t.texto)}">Editar</button></div>`).join('')}</div>`:''}).join('');
