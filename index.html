@@ -382,6 +382,8 @@ nav.tabs button.on[class*="t-"] .ic{background:none}
 .hl{display:flex;flex-direction:column}
 .hl .it{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.35}
 .hl .it:first-child{border-top:0}
+.hl.zebra .it{border-top:0;padding:10px 12px;margin:0 -12px;width:calc(100% + 24px);border-radius:12px}
+.hl.zebra .it:nth-child(odd){background:color-mix(in srgb,var(--fg) 7%,transparent)}
 .hl .it .tx{flex:1;min-width:0}
 .hl .it .w{color:var(--muted);font-size:13px;white-space:nowrap;padding-top:2px}
 .hl .it.gh .tx{color:var(--muted);font-style:italic}
@@ -2239,7 +2241,7 @@ function viewHome(){
    ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
   prox:`<div class="hc tone t-agenda"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
-   ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}${x.pas?' pas':''}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
+   ${prox.length?`<div class="hl zebra">${prox.slice(0,5).map(x=>`<div class="it ${x.k}${x.pas?' pas':''}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
   livre:`<div class="hc tone t-livre"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
