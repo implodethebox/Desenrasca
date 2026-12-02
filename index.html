@@ -2038,7 +2038,7 @@ function pushCard(){
   <input class="step-input" id="pxChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="pxOn">Conectar este aparelho</button></div>`}
 function bindPush(){
- try{bindDados()}catch(e){}
+
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  const on=g('pxOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Conectando…';msg(await pushAtivar(g('pxUrl').value,g('pxChave').value))};
  const te=g('pxTeste');if(te)te.onclick=async()=>{te.disabled=true;msg(await pushTeste())};
@@ -2069,11 +2069,11 @@ function notifCard(){
    <p class="hint" style="margin:8px 0 0">${navTxt}</p>
    <div class="hchips" style="margin-top:6px">${ativos.map(([id,nome])=>`<a class="btn small ghost" target="_blank" rel="noopener" href="${gcalLembrete(id,nome,NOT.j[id].h)}">${fmtH(NOT.j[id].h)} na Google Agenda</a>`).join('')}</div>
    <div class="hchips" style="margin-top:8px">${navBtn}<button type="button" class="btn ghost small" id="nvTest">Ver um exemplo agora</button></div>
-   ${dadosCard()}
    ${pushCard()}
   </div>`:''}</div>`}
 function bindNotif(){
  const g=id=>document.getElementById(id);
+ if(g('dadosBox')){try{bindDados()}catch(e){}}
  if(!g('nvOpen'))return;
  g('nvOpen').onclick=()=>{UI.notifOpen=!UI.notifOpen;UI.notifMsg='';saveUI();viewHome()};
  if(!UI.notifOpen)return;
@@ -2105,6 +2105,7 @@ function homePainel(){
   <button type="button" class="linkbtn" id="hreset2" style="align-self:flex-start">Voltar ao padrão</button></div>`}
 function ajustesPainel(){
  return`<div class="stack" id="apanel"><div class="hh" style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">Ajustes</span><button type="button" class="linkbtn" id="adone">Fechar</button></div>
+  <div class="hc" id="dadosBox">${dadosCard()}</div>
   ${notifCard()}
   <div class="hc"><div class="hh"><span class="eyebrow">Começar do zero</span></div>
    ${UI.limpar?`<p style="margin:0;font-size:15px">Isso apaga tarefas, compras e anotações deste aparelho. Dá para desfazer logo depois.</p><div style="display:flex;gap:10px"><button type="button" class="btn ghost small" id="limpaSim">Sim, limpar tudo</button><button type="button" class="btn small" id="limpaNao">Cancelar</button></div>`:`<button type="button" class="linkbtn" id="limpa" style="align-self:flex-start;color:var(--muted)">Limpar tudo…</button>`}
