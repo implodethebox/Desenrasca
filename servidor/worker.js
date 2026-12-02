@@ -12,6 +12,9 @@
 const JANELAS = ['manha', 'tarde', 'noite'];
 const TOLERANCIA_MIN = 30;   // se o Cron atrasar, ainda avisa até 30 min depois do horário
 const LONGE_H = 10;          // "faz um tempo que você não abre o app"
+/* Anúncio: vai uma vez para cada aparelho com avisos ligados, entre 9h e 21h no fuso dele.
+   Para um anúncio novo, troque o id. Para nenhum, ponha null. */
+const ANUNCIO = { id: '2026-12-02-novidades', t: 'Desenrasca', c: 'Acompanhe as novidades do app' };
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -105,6 +108,14 @@ async function rodaCron(env) {
       const amanha = somaDia(hoje, 1);
       const longe = Date.now() - (dev.ult || 0) >= LONGE_H * 3600e3;
       let mudou = false;
+      if (ANUNCIO && !(dev.anuncios || []).includes(ANUNCIO.id) && m >= 9 * 60 && m < 21 * 60) {
+        await env.DESENRASCA.put('msg:' + dev.id, JSON.stringify({ t: ANUNCIO.t, c: ANUNCIO.c, k: 'anuncio|' + ANUNCIO.id }), { expirationTtl: 3600 });
+        const st = await enviarPush(env, dev.sub, v);
+        if (st === 404 || st === 410) { await env.DESENRASCA.delete(k.name); continue; }
+        dev.anuncios = [...(dev.anuncios || []), ANUNCIO.id].slice(-10);
+        await env.DESENRASCA.put(k.name, JSON.stringify(dev));
+        continue; // os avisos normais deste aparelho ficam para o próximo ciclo
+      }
       for (const id of JANELAS) {
         const j = dev.cfg.j && dev.cfg.j[id];
         if (!j || !j.on) continue;
@@ -423,7 +434,7 @@ export default {
           cfg: { on: !!(b.cfg && b.cfg.on), j: (b.cfg && b.cfg.j) || {}, tipos: (b.cfg && b.cfg.tipos) || {} },
           snap: b.modo === 'resumo' ? (b.snap || null) : null,
           vistos: Array.isArray(b.vistos) ? b.vistos.slice(0, 20) : [],
-          enviados: antigo.enviados || {}, ult: Date.now(),
+          enviados: antigo.enviados || {}, anuncios: antigo.anuncios || [], ult: Date.now(),
         };
         await env.DESENRASCA.put('dev:' + dev.id, JSON.stringify(dev));
         return json({ ok: true });
