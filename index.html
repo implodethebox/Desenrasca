@@ -2171,7 +2171,7 @@ function proxItens(){
  const gh=fantasmasProx().map(g=>({k:'gh',d:(g.datas&&g.datas.filter(x=>x>=hi)[0])||(g.semana>hi?g.semana:hi),h:g.hora||'',t:g.titulo,w:g.datas&&g.datas.length?'':quandoGh(g)}));
  return[...ev,...gh].map(x=>({...x,pas:x.k==='ev'&&jaPassou(x.d,x.h)})).sort((a,b)=>(a.pas?1:0)-(b.pas?1:0)||(a.d+a.h).localeCompare(b.d+b.h))}
 const HKEY=KEY+'.home';
-const HBLOCOS=[['urgentes','Para olhar primeiro'],['prox','Próximos 7 dias'],['livre','Tempo livre agora'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
+const HBLOCOS=[['urgentes','Urgentes'],['livre','Tempo livre agora'],['prox','Próximos 7 dias'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
 /* Atalhos da Home: 4 botões grandes. Toque longo (ou botão direito) troca o atalho. */
 const ATALHOS={
  nota:{n:'Nota rápida',t:'t-nota',i:()=>I.captura,f:()=>abreAnotar()},
@@ -2183,9 +2183,10 @@ const ATALHOS={
  equipe:{n:'Equipe',t:'t-equipe',i:()=>I.equipe,f:()=>go('equipe')}
 };
 const APAD=['nota','evento','cola','livre'];
-const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true},atalhos:[...APAD]});
+const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true},atalhos:[...APAD],v:2});
 let HOME=HPAD();
-try{const x=JSON.parse(localStorage.getItem(HKEY));if(x&&Array.isArray(x.ordem)){const ids=HBLOCOS.map(b=>b[0]);const o=x.ordem.filter(i=>ids.includes(i));ids.forEach(i=>{if(!o.includes(i))o.push(i)});HOME={ordem:o,off:x.off||{},atalhos:Array.isArray(x.atalhos)&&x.atalhos.length===4?x.atalhos.map((a,i)=>ATALHOS[a]?a:APAD[i]):[...APAD]}}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(HKEY));if(x&&Array.isArray(x.ordem)){const ids=HBLOCOS.map(b=>b[0]);/* v2: nova ordem padrão (Urgentes, Tempo livre, Próximos 7 dias, Cola) aplicada uma vez a quem já tinha a Home guardada */
+const o=x.v===2?x.ordem.filter(i=>ids.includes(i)):[...ids];ids.forEach(i=>{if(!o.includes(i))o.push(i)});HOME={v:2,ordem:o,off:x.off||{},atalhos:Array.isArray(x.atalhos)&&x.atalhos.length===4?x.atalhos.map((a,i)=>ATALHOS[a]?a:APAD[i]):[...APAD]}}}catch(e){}
 const saveH=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HOME))}catch(e){}};
 function bindAtalhos(){
  app.querySelectorAll('[data-atalho]').forEach(b=>{
@@ -2234,7 +2235,7 @@ function viewHome(){
  const emBreve=S.tarefas.filter(t=>t.rec&&!t.feito).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
  const abertas=S.compras.filter(i=>!i.feito).slice(0,4);
  const B={
-  urgentes:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
+  urgentes:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Urgentes</span></div>
    ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
   prox:`<div class="hc tone t-agenda"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
