@@ -86,6 +86,10 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .btn.ghost{background:var(--stone);color:var(--fg)}
 .btn.small{padding:9px 16px;min-height:40px;font-size:14px}
 .btn.wide{width:100%}
+.novs{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
+.novs li{position:relative;padding:11px 0 11px 22px;border-top:1px solid var(--line);font-size:15.5px;line-height:1.4}
+.novs li:first-child{border-top:0}
+.novs li::before{content:'';position:absolute;left:4px;top:19px;width:7px;height:7px;border-radius:50%;background:var(--sage)}
 .btn.pers{background:none;border:1.5px solid var(--line);color:var(--muted);font-weight:500}
 .btn:disabled{opacity:.35;cursor:default}
 .linkbtn{border:0;background:none;padding:0;color:var(--mist-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
@@ -2455,6 +2459,30 @@ render();
 if(/convite=/.test(location.hash)){const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(!DS.on)entraConvite(h).then(m=>{toast(m);try{viewHome()}catch(e){}})}
 checkaInicial();
+/* Novidades: aparece uma vez por aparelho quando há uma lista nova. Para a próxima, troque o id e a lista. */
+const NOVIDADES={id:'2026-12-02',titulo:'Novidades de hoje',itens:[
+ 'Cada parte do app tem a sua cor: Tempo livre verde, Agenda branca, Compras laranja, Cola vermelha, Notas amarelas, Equipe roxa',
+ '4 atalhos grandes na Home: Nota rápida, Adicionar na agenda, Ver Cola e Tempo livre agora',
+ 'Toque longo num atalho para trocar por outro',
+ 'Botão de raio no canto com os mesmos atalhos, quando a Home não está à vista',
+ 'Home em nova ordem: Urgentes, Tempo livre agora, Próximos 7 dias e Cola rápida',
+ 'Próximos 7 dias com linhas alternadas, mais fácil de ler',
+ 'Barra de baixo nova, com a Home no centro e Compras e Cola rápida à mão',
+ 'Personalizar Home agora fica no final da Home',
+ 'Dá para anexar PDF nas fichas da Cola rápida'
+]};
+function mostraNovidades(){
+ const k=KEY+'.novidades';let visto='';try{visto=localStorage.getItem(k)||''}catch(e){}
+ if(visto===NOVIDADES.id||UI.anotando)return;
+ const el=$('#sheet');
+ el.innerHTML=`<div class="sheet-bg" id="nvBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nvT">
+  <div class="sh-head"><h2 id="nvT" style="margin:0">${NOVIDADES.titulo}</h2><button type="button" class="x" id="nvX" aria-label="Fechar">×</button></div>
+  <ul class="novs">${NOVIDADES.itens.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  <button type="button" class="btn wide" id="nvOk" style="margin-top:14px">Entendi</button></div></div>`;
+ const fecha=()=>{try{localStorage.setItem(k,NOVIDADES.id)}catch(e){}el.innerHTML=''};
+ $('#nvX').onclick=fecha;$('#nvOk').onclick=fecha;$('#nvBg').onclick=e=>{if(e.target.id==='nvBg')fecha()};
+}
+setTimeout(mostraNovidades,600);
 if(DS.on)setTimeout(dadosSync,800);
 new MutationObserver(()=>{if(ttsState!=='idle')paintOuvir()}).observe(app,{childList:true});
 idb().then(()=>{if(UI.tab==='equipe')viewEquipe()});
