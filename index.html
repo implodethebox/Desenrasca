@@ -509,7 +509,7 @@ try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
 if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
-function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,foco,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
+function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,foco,convTxt,dsMais,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
 
 /* fotos em IndexedDB (cabem mais que no localStorage) */
 const fotoCache={};
@@ -2243,7 +2243,17 @@ async function dadosLigar(url,chave){
 const b64u=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((t.length+3)%4)))));
 const conviteLink=()=>APP_URL.replace(/#.*$/,'')+'#convite='+b64u({u:DS.url,k:DS.chave});
-function leConvite(txt){const m=String(txt||'').match(/convite=([A-Za-z0-9_-]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;try{const o=b64d(m[1]);return o&&o.u&&o.k?{url:o.u,chave:o.k}:null}catch(e){return null}}
+const conviteMsg=()=>`Oi, Pedro! Para usarmos o Desenrasca juntos (tarefas, compras e agendas sincronizadas):
+
+1. No iPhone, abra no Safari: ${APP_URL.replace(/#.*$/,'')}
+2. Toque em Compartilhar (quadrado com seta), depois Adicionar à Tela de Início, depois Adicionar.
+3. Abra o Desenrasca pelo ícone novo na Tela de Início.
+4. Na tela inicial, toque no ícone ao lado de "Personalizar Home" (Ajustes). No cartão "Compartilhar entre aparelhos", cole o código abaixo no campo e toque em "Entrar com convite".
+
+Código: CONVITE:${b64u({u:DS.url,k:DS.chave})}
+
+Não precisa digitar endereço nem chave. Não encaminhe esta mensagem para ninguém.`;
+function leConvite(txt){const m=String(txt||'').match(/(?:convite=|CONVITE:)([A-Za-z0-9_-]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;try{const o=b64d(m[1]);return o&&o.u&&o.k?{url:o.u,chave:o.k}:null}catch(e){return null}}
 async function entraConvite(txt){const c=leConvite(txt);if(!c)return'Não reconheci esse convite. Peça para copiar de novo.';return dadosLigar(c.url,c.chave)}
 let GS={est:null,msg:'',carregando:false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
@@ -2268,11 +2278,13 @@ function dadosCard(){
  if(DS.on){const h=DS.ult?new Date(DS.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'ainda não';
   return tit+`<p style="margin:0;font-size:15px">Ligado. Conferido: ${h}.</p>
   ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
-  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>
-  <div class="hchips" style="margin-top:8px"><button type="button" class="btn small ghost" id="dsConv">Copiar convite para o Pedro</button></div>
+  <div class="hchips" style="margin-top:8px"><button type="button" class="btn" id="dsConv">Copiar convite para o Pedro</button></div>
+  ${UI.convTxt?`<p class="hint" style="margin:8px 0 4px">Não consegui copiar sozinho. Segure no texto abaixo, escolha Selecionar tudo e Copiar.</p><textarea class="step-input" id="dsConvTx" readonly rows="8" style="font-size:14px">${esc(UI.convTxt)}</textarea>`:''}
+  <div class="hchips" style="margin-top:10px"><button type="button" class="linkbtn" id="dsMais" aria-expanded="${!!UI.dsMais}">${UI.dsMais?'Menos opções':'Mais opções'}</button></div>
+  ${UI.dsMais?`<div class="hchips" style="margin-top:6px"><button type="button" class="btn small ghost" id="dsAgora">Atualizar agora</button><button type="button" class="btn ghost small" id="dsOff">Desligar</button></div>
   ${googleCard()}
   <div class="eyebrow" style="margin:14px 0 2px">Ver em outro calendário</div>
-  <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`}
+  <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`:''}`}
  return tit+`<input class="step-input" id="dsConvIn" style="font-size:16px;margin-bottom:6px" placeholder="Colar o convite aqui" autocapitalize="off" autocorrect="off"><div class="hchips" style="margin-bottom:10px"><button type="button" class="btn small" id="dsConvOk">Entrar com convite</button></div>
   <input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
   <input class="step-input" id="dsChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
@@ -2281,7 +2293,8 @@ function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
- const cv=g('dsConv');if(cv)cv.onclick=async()=>{const l=conviteLink();try{await navigator.clipboard.writeText(l);msg('Convite copiado. Mande para o Pedro por mensagem e peça para colar em Home, Ajustes, Compartilhar entre aparelhos.')}catch(e){msg('Não consegui copiar sozinho. Tente de novo.')}};
+ const cv=g('dsConv');if(cv)cv.onclick=async()=>{const t=conviteMsg();try{await navigator.clipboard.writeText(t);UI.convTxt='';toast('Convite copiado. É só colar numa mensagem para o Pedro.')}catch(e){UI.convTxt=t;viewHome()}};
+ const dm=g('dsMais');if(dm)dm.onclick=()=>{UI.dsMais=!UI.dsMais;viewHome()};
  const co=g('dsConvOk');if(co)co.onclick=async()=>{co.disabled=true;co.textContent='Entrando…';msg(await entraConvite(g('dsConvIn').value))};
  const ag=g('dsAgora');if(ag)ag.onclick=async()=>{ag.disabled=true;await dadosSync();msg(DS.erro||'Tudo conferido.')};
  const gv=g('gsVer');if(gv)gv.onclick=async()=>{await gEstado();viewHome()};
