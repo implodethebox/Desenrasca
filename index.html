@@ -356,6 +356,14 @@ nav.tabs button.on[class*="t-"] .ic{background:none}
 
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:0;background:var(--terra-ink);color:var(--bg);box-shadow:0 8px 22px rgba(70,45,35,.26);display:grid;place-items:center;padding:0}
 .fab svg{width:26px;height:26px}
+.fab{background:var(--btn);color:var(--btn-fg);transition:opacity .18s,transform .18s}
+.fab.off{opacity:0;transform:scale(.6);pointer-events:none}
+.fabbg{position:fixed;inset:0;z-index:29;background:rgba(20,18,16,.38)}
+.fabmenu{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(156px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.fabit{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:inherit}
+.fabit .lb{background:var(--surface);color:var(--fg);padding:7px 13px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
+.fabit .bo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.fabit .bo svg{width:22px;height:22px}
 .cs-bg{position:fixed;inset:0;z-index:45;background:rgba(30,28,25,.35);display:flex;align-items:flex-end;justify-content:center}
 .cs{background:var(--bg);width:100%;max-width:560px;max-height:93vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
 .cs .sh-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -402,7 +410,7 @@ button,a,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:tra
 <div id="sheet"></div>
 <div id="capSheet"></div>
 <div id="dpSheet"></div>
-<button type="button" class="fab" id="fab" aria-label="Anotar rápido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="fabMenu"></div><button type="button" class="fab" id="fab" aria-label="Atalhos" aria-expanded="false"></button>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">Desfazer</button></div>
 
 <script>
@@ -1172,7 +1180,28 @@ function viewAnotar(){
 }
 function abreAnotar(){if(!D.texto)ULT=null;UI.anotando=true;viewAnotar();const t=$('#cap');if(t)t.focus()}
 function fechaAnotar(){try{if(DICT&&DICT.active())DICT.stop().catch(()=>{})}catch(e){}UI.anotando=false;$('#capSheet').innerHTML=''}
-$('#fab').onclick=abreAnotar;
+/* Raio: abre os mesmos 4 atalhos da Home. Só aparece quando os botões grandes não estão na tela. */
+const RAIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5l1-8z"/></svg>';
+const FECHA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+let fabAberto=false,fabIO=null;
+function fabMenu(abre){
+ fabAberto=abre;const m=$('#fabMenu'),f=$('#fab');
+ f.innerHTML=abre?FECHA:RAIO;f.setAttribute('aria-expanded',abre);f.setAttribute('aria-label',abre?'Fechar atalhos':'Atalhos');
+ if(!abre){m.innerHTML='';return}
+ m.innerHTML=`<div class="fabbg" id="fabBg"></div><div class="fabmenu" role="menu">${HOME.atalhos.map((a,i)=>{const k=ATALHOS[a];return`<button type="button" class="fabit" role="menuitem" data-fab="${i}"><span class="lb">${k.n}</span><span class="bo tone ${k.t}">${k.i()}</span></button>`}).join('')}</div>`;
+ $('#fabBg').onclick=()=>fabMenu(false);
+ m.querySelectorAll('[data-fab]').forEach(b=>b.onclick=()=>{const k=ATALHOS[HOME.atalhos[+b.dataset.fab]];fabMenu(false);k.f()});
+}
+function fabMostra(sim){const f=$('#fab');f.classList.toggle('off',!sim);if(!sim&&fabAberto)fabMenu(false)}
+function fabVigia(){
+ if(fabIO){fabIO.disconnect();fabIO=null}
+ const g=UI.tab==='home'&&!UI.anotando&&document.querySelector('.atalhos');
+ if(!g||!('IntersectionObserver' in window)){fabMostra(!g);return}
+ fabIO=new IntersectionObserver(([e])=>fabMostra(e.intersectionRatio<.9),{threshold:[0,.5,.9,1]});
+ fabIO.observe(g);
+}
+$('#fab').innerHTML=RAIO;
+$('#fab').onclick=()=>fabMenu(!fabAberto);
 $('#capSheet').addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();fechaAnotar();go(g.dataset.goto)}});
 function renderSug(){
  const box=$('#sugBox');if(!box)return;
@@ -2242,6 +2271,7 @@ function viewHome(){
  </section>`;
  $('#hpers').onclick=()=>{UI.homeEdit=!UI.homeEdit;viewHome()};
  bindAtalhos();
+ fabVigia();
  $('#hajust').onclick=()=>{UI.ajustes=!UI.ajustes;UI.limpar=false;if(UI.ajustes)UI.notifOpen=true;viewHome()};
  const ad=$('#adone');if(ad)ad.onclick=()=>{UI.ajustes=false;UI.limpar=false;viewHome()};
  const lt=$('#limpa');if(lt)lt.onclick=()=>{UI.limpar=true;viewHome()};
@@ -2407,7 +2437,7 @@ function bindDados(){
  const of=g('dsOff');if(of)of.onclick=()=>{DS.on=false;DS.base=null;saveDS();msg('Compartilhamento desligado neste aparelho. Seus dados daqui ficam como estão.')}}
 
 /* ---------- Render ---------- */
-function render(){renderTabs();paintFaixa();({home:viewHome,livre:viewLivre,agendas:viewAgendas,compras:viewCompras,cola:viewCola,equipe:viewEquipe}[UI.tab]||viewHome)();
+function render(){renderTabs();paintFaixa();if(fabAberto)fabMenu(false);({home:viewHome,livre:viewLivre,agendas:viewAgendas,compras:viewCompras,cola:viewCola,equipe:viewEquipe}[UI.tab]||viewHome)();if(UI.tab!=='home')fabVigia();
  if(UI.anotando){if(!D.texto&&!ULT)fechaAnotar();else viewAnotar()}}
 if(FORA_ARTEFATO&&'serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 enriquece();
