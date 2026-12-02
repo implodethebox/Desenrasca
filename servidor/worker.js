@@ -16,7 +16,7 @@ const LONGE_H = 10;          // "faz um tempo que você não abre o app"
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'content-type, x-chave',
-  'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
 };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', ...CORS } });
 const texto = (t, status = 200) => new Response(t, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });
@@ -442,6 +442,24 @@ export default {
         await env.DESENRASCA.put('dados', JSON.stringify(novo));
         if (ctx && ctx.waitUntil) ctx.waitUntil(rodaGoogle(env, 20000).catch(() => {}));
         return json({ ver: novo.ver });
+      }
+
+      /* PDFs anexados nas fichas da Cola rápida (até 10 MB cada), guardados no KV para os dois aparelhos. */
+      const mArq = url.pathname.match(/^\/arq\/([a-z0-9]{4,40})$/);
+      if (mArq) {
+        const k = 'arq:' + mArq[1];
+        if (req.method === 'PUT') {
+          const buf = await req.arrayBuffer();
+          if (buf.byteLength > 10 * 1024 * 1024) return texto('Arquivo grande demais (máximo 10 MB).', 413);
+          await env.DESENRASCA.put(k, buf);
+          return json({ ok: true });
+        }
+        if (req.method === 'GET') {
+          const buf = await env.DESENRASCA.get(k, 'arrayBuffer');
+          if (!buf) return texto('Não encontrado.', 404);
+          return new Response(buf, { headers: { 'content-type': 'application/pdf', ...CORS } });
+        }
+        if (req.method === 'DELETE') { await env.DESENRASCA.delete(k); return json({ ok: true }); }
       }
 
       if (url.pathname === '/teste' && req.method === 'POST') {

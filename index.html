@@ -227,6 +227,13 @@ details.how p{margin:0 0 8px}
 .viewer .vbar{display:flex;justify-content:space-between;align-items:center;color:#eee;gap:12px;padding-top:12px}
 .viewer .vbar span{font-family:var(--f-display);font-size:20px}
 .viewer .btn{background:#eee;color:#141311}
+.viewer iframe{flex:1;min-height:0;width:100%;border:0;background:#fff;border-radius:10px}
+.pdfs{display:flex;flex-direction:column;gap:8px}
+.pdfb{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:11px 14px;font-size:15px;text-align:left;color:inherit}
+.pdfb svg{flex:none;color:var(--terra-ink)}
+.pdfb .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfb small{color:var(--muted);font-size:12px;flex:none}
+.pdfb .x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);padding:0 4px}
 
 /* Folha de compartilhar */
 .sheet-bg{position:fixed;inset:0;z-index:40;background:rgba(30,28,25,.35);display:flex;align-items:flex-end;justify-content:center}
@@ -521,6 +528,11 @@ const fotoCache={};
 let db=null;
 function idb(){return new Promise(res=>{try{const r=indexedDB.open('feiticeira',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>res(null)}catch(e){res(null)}})}
 function idbGet(k){return new Promise(res=>{if(!db)return res(null);try{const q=db.transaction('fotos').objectStore('fotos').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+const PDF_MAX=10*1024*1024;
+const pdfSz=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const PDF_IC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+function idbPutP(k,v){return new Promise(res=>{if(!db)return res(false);try{const t=db.transaction('fotos','readwrite');t.objectStore('fotos').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false)}catch(e){res(false)}})}
+function idbDel(k){try{db&&db.transaction('fotos','readwrite').objectStore('fotos').delete(k)}catch(e){}}
 function idbPut(k,v){try{db&&db.transaction('fotos','readwrite').objectStore('fotos').put(v,k)}catch(e){}}
 
 /* ---------- Sugestão automática (heurística local) ---------- */
@@ -1811,12 +1823,14 @@ if(!S.refs){S.refs=[];save()}
 const refTexto=r=>`${r.titulo}. ${String(r.texto||'').split('\n').map(l=>l.replace(/[\[\]]/g,'').trim()).filter(Boolean).join('. ')}`;
 function viewCola(){
  const q=norm(UI.refQ||'');
- const lista=S.refs.filter(r=>(UI.refCat==='todas'||r.cat===UI.refCat)&&(!q||norm(r.titulo+' '+r.texto+' '+rcat(r.cat)).includes(q)));
+ const lista=S.refs.filter(r=>(UI.refCat==='todas'||r.cat===UI.refCat)&&(!q||norm(r.titulo+' '+r.texto+' '+rcat(r.cat)+' '+(r.pdfs||[]).map(p=>p.nome).join(' ')).includes(q)));
  const form=(r)=>`<form class="ref" data-rf="${r?r.id:''}">
    <div class="rh">${r?'Editando':'Nova ficha'}</div>
    <select class="rin search" id="rfCat" aria-label="Categoria">${RCATS.map(c=>`<option value="${c[0]}" ${((r&&r.cat)||(UI.refCat!=='todas'?UI.refCat:'casa'))===c[0]?'selected':''}>${c[1]}</option>`).join('')}</select>
    <input class="rin" id="rfT" value="${esc(r?r.titulo:'')}" placeholder="Título curto, ex.: Remédios da manhã" required>
    <textarea id="rfX" placeholder="Uma informação por linha">${esc(r?r.texto:'')}</textarea>
+   <div class="pdfs" id="rfPdfs"></div>
+   <label class="btn ghost small" style="align-self:flex-start;cursor:pointer">Anexar PDF<input type="file" id="rfF" accept="application/pdf,.pdf" multiple hidden></label>
    <div style="display:flex;gap:10px"><button class="btn" type="submit" style="flex:1">Guardar</button><button class="btn ghost" type="button" id="rfC" style="flex:1">Cancelar</button></div>
    ${r?`<button type="button" class="linkbtn" id="rfDel" style="align-self:flex-start">Apagar esta ficha</button>`:''}
   </form>`;
@@ -1827,7 +1841,7 @@ function viewCola(){
  const card=r=>{if(UI.refEdit===r.id)return form(r);const ab=RO[r.id]!==undefined?RO[r.id]:unico;
   return`<article class="ref cp ${ab?'open':''}" data-ref="${r.id}">
    <button type="button" class="rhd" data-rtog="${r.id}" aria-expanded="${ab}" aria-controls="rb-${r.id}"><span class="mid"><span class="rh">${dotRef(r.cat)}<span>${rcat(r.cat)}</span></span><h3>${mk(r.titulo)}</h3>${ab?'':`<span class="pv">${preview(r)}</span>`}</span><svg class="cv" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-   ${ab?`<div class="rbody" id="rb-${r.id}"><p class="rt">${linkTxt(r.texto,q?mk:esc)}</p><div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></div>`:''}</article>`};
+   ${ab?`<div class="rbody" id="rb-${r.id}"><p class="rt">${linkTxt(r.texto,q?mk:esc)}</p>${(r.pdfs||[]).length?`<div class="pdfs">${r.pdfs.map(p=>`<button type="button" class="pdfb" data-pdf="${r.id}|${p.id}">${PDF_IC}<span class="nm">${esc(p.nome)}</span><small>${pdfSz(p.tam||0)}</small></button>`).join('')}</div>`:''}<div class="ra"><button type="button" class="linkbtn" data-redit="${r.id}">Editar</button>${ouvirBtn('ref:'+r.id)}</div></div>`:''}</article>`};
  app.innerHTML=head()+`<section class="view">
   <div><h1>Cola <em>rápida</em></h1></div>
   <input class="search" id="rq" type="search" placeholder="Buscar: remédio, ração, pediatra…" value="${esc(UI.refQ||'')}" aria-label="Buscar">
@@ -1838,16 +1852,31 @@ function viewCola(){
  const rq=$('#rq');rq.oninput=()=>{UI.refQ=rq.value;const pos=rq.selectionStart;viewCola();const n=$('#rq');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
  app.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{UI.refCat=b.dataset.rc;saveUI();viewCola()});
  app.querySelectorAll('[data-rtog]').forEach(b=>b.onclick=()=>{const k=b.dataset.rtog;const ab=RO[k]!==undefined?RO[k]:unico;RO[k]=!ab;viewCola()});
+ app.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>{const [rid,pid]=b.dataset.pdf.split('|');const r=S.refs.find(x=>x.id===rid);const p=r&&(r.pdfs||[]).find(x=>x.id===pid);if(p)abrePdf(p)});
 
  const nw=$('#rnew');if(nw)nw.onclick=()=>{UI.refNova=true;UI.refEdit=null;viewCola();$('#rfT').focus()};
  app.querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>{UI.refEdit=b.dataset.redit;UI.refNova=false;viewCola();const x=$('#rfX');if(x)x.focus()});
  app.querySelectorAll('form[data-rf]').forEach(f=>{
   const id=f.dataset.rf;
-  f.querySelector('#rfC').onclick=()=>{UI.refEdit=null;UI.refNova=false;viewCola()};
-  const d=f.querySelector('#rfDel');if(d)d.onclick=()=>{const i=S.refs.findIndex(x=>x.id===id);const [old]=S.refs.splice(i,1);UI.refEdit=null;save();viewCola();toast('Ficha apagada',()=>{S.refs.splice(i,0,old);save();viewCola()})};
+  const r0=id?S.refs.find(x=>x.id===id):null;
+  let work=(r0&&r0.pdfs?r0.pdfs:[]).map(p=>({...p})),added=[],removed=[];
+  const paintP=()=>{f.querySelector('#rfPdfs').innerHTML=work.map(p=>`<div class="pdfb">${PDF_IC}<span class="nm">${esc(p.nome)}</span><small>${pdfSz(p.tam||0)}</small><button type="button" class="x" data-pdx="${p.id}" aria-label="Remover ${esc(p.nome)}">×</button></div>`).join('');
+   f.querySelectorAll('[data-pdx]').forEach(b=>b.onclick=()=>{const i=work.findIndex(x=>x.id===b.dataset.pdx);const [p]=work.splice(i,1);if(added.includes(p.id)){added=added.filter(x=>x!==p.id);idbDel('pdf:'+p.id)}else removed.push(p);paintP()})};
+  paintP();
+  f.querySelector('#rfF').onchange=async e=>{const fs=[...e.target.files];e.target.value='';
+   for(const fl of fs){if(!/pdf$/i.test(fl.type||fl.name)&&!/\.pdf$/i.test(fl.name)){toast('Só PDF por aqui.');continue}
+    if(fl.size>PDF_MAX){toast('Esse PDF passa de 10 MB. Tente um menor.');continue}
+    const pid=uid();if(!(await idbPutP('pdf:'+pid,fl))){toast('Não consegui guardar o PDF neste aparelho.');continue}
+    work.push({id:pid,nome:fl.name.replace(/\.pdf$/i,'').slice(0,60)||'PDF',tam:fl.size,up:false});added.push(pid)}
+   paintP()};
+  f.querySelector('#rfC').onclick=()=>{added.forEach(x=>idbDel('pdf:'+x));UI.refEdit=null;UI.refNova=false;viewCola()};
+  const d=f.querySelector('#rfDel');if(d)d.onclick=()=>{const i=S.refs.findIndex(x=>x.id===id);const [old]=S.refs.splice(i,1);added.forEach(x=>idbDel('pdf:'+x));UI.refEdit=null;save();viewCola();toast('Ficha apagada',()=>{S.refs.splice(i,0,old);save();viewCola()})};
   f.onsubmit=e=>{e.preventDefault();const o={cat:f.querySelector('#rfCat').value,titulo:f.querySelector('#rfT').value.trim(),texto:f.querySelector('#rfX').value.trim(),em:Date.now()};if(!o.titulo)return;
-   if(id){const r=S.refs.find(x=>x.id===id);Object.assign(r,o)}else S.refs.unshift({id:uid(),...o});
-   UI.refEdit=null;UI.refNova=false;save();viewCola();toast('Guardado')};
+   o.pdfs=work;if(!work.length)delete o.pdfs;
+   if(id){const r=S.refs.find(x=>x.id===id);Object.assign(r,o);if(!work.length)delete r.pdfs}else S.refs.unshift({id:uid(),...o});
+   removed.forEach(pdfApaga);
+   UI.refEdit=null;UI.refNova=false;save();viewCola();toast('Guardado');
+   if(added.length){_pdfFalha=0;setTimeout(()=>{try{pdfsPendentes()}catch(e){}},300)}};
  });
 }
 const dotRef=c=>`<span class="dot" style="--c:var(--${({cachorrinha:'terra',gatinha:'lav',bebe:'sage',casa:'mist',equipe:'terra'})[c]||'mist'})"></span>`;
@@ -2221,7 +2250,7 @@ async function dadosSync(){
     if(p.status===409)continue;
     if(!p.ok)throw new Error('servidor');
    }
-   DS.base=JSON.parse(JSON.stringify(M));DS.ult=Date.now();DS.erro='';saveDS();
+   DS.base=JSON.parse(JSON.stringify(M));DS.ult=Date.now();DS.erro='';saveDS();setTimeout(()=>{try{pdfsPendentes()}catch(e){}},500);
    if(!jeq(M,L)){
     DCHAVES.forEach(k=>{if(M[k]!==undefined)S[k]=M[k]});
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
@@ -2260,6 +2289,21 @@ Código: CONVITE:${b64u({u:DS.url,k:DS.chave})}
 Não precisa digitar endereço nem chave. Não encaminhe esta mensagem para ninguém.`;
 function leConvite(txt){const m=String(txt||'').match(/(?:convite=|CONVITE:)([A-Za-z0-9_-]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;try{const o=b64d(m[1]);return o&&o.u&&o.k?{url:o.u,chave:o.k}:null}catch(e){return null}}
 async function entraConvite(txt){const c=leConvite(txt);if(!c)return'Não reconheci esse convite. Peça para copiar de novo.';setME('Marido');return dadosLigar(c.url,c.chave)}
+let _pdfFalha=0;
+async function pdfEnvia(p){if(!DS.on||!DS.url)return false;const b=await idbGet('pdf:'+p.id);if(!b)return false;
+ try{const r=await fetch(DS.url+'/arq/'+p.id,{method:'PUT',headers:{'x-chave':DS.chave,'content-type':'application/pdf'},body:b});return r.ok}catch(e){return false}}
+async function pdfsPendentes(){if(!DS.on||Date.now()-_pdfFalha<600000)return;let mud=false;
+ for(const r of S.refs)for(const p of(r.pdfs||[])){if(p.up)continue;if(await pdfEnvia(p)){p.up=true;mud=true}else{_pdfFalha=Date.now();if(mud)save();return}}
+ if(mud)save()}
+function pdfApaga(p){idbDel('pdf:'+p.id);if(DS.on&&DS.url)fetch(DS.url+'/arq/'+p.id,{method:'DELETE',headers:{'x-chave':DS.chave}}).catch(()=>{})}
+async function abrePdf(p){
+ toast('Abrindo…');let b=await idbGet('pdf:'+p.id);
+ if(!b&&DS.on&&DS.url){try{const r=await fetch(DS.url+'/arq/'+p.id,{headers:{'x-chave':DS.chave}});if(r.ok){b=await r.blob();idbPut('pdf:'+p.id,b)}}catch(e){}}
+ if(!b){toast('Esse PDF ainda não chegou neste aparelho.');return}
+ const url=URL.createObjectURL(new Blob([b],{type:'application/pdf'}));
+ const v=document.createElement('div');v.className='viewer';v.innerHTML=`<iframe src="${url}" title="${esc(p.nome)}"></iframe><div class="vbar"><span style="font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.nome)}</span><div style="display:flex;gap:8px"><a class="btn small" href="${url}" target="_blank" rel="noopener">Abrir</a><button type="button" class="btn small" id="pvC">Fechar</button></div></div>`;
+ const fecha=()=>{v.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+ document.body.appendChild(v);v.querySelector('#pvC').onclick=fecha;v.querySelector('#pvC').focus();v.addEventListener('keydown',e=>{if(e.key==='Escape')fecha()})}
 let GS={est:null,msg:'',carregando:false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
