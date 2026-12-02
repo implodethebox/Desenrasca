@@ -135,7 +135,7 @@ async function rodaCron(env) {
 /* ---------- rotas ---------- */
 
 /* ---------- agenda em formato .ics ---------- */
-const NOMES_CAL = { pessoal: 'Pessoal', trabalho: 'Trabalho', casal: 'Casal', dele: 'Dele' };
+const NOMES_CAL = { pessoal: 'Mariana', trabalho: 'Trabalho da Mariana', casal: 'Casal', dele: 'Pedro', trabalhop: 'Trabalho do Pedro' };
 const icsTxt = s => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 function dtUtc(data, hora) { // horário de Brasília (UTC-3, sem horário de verão)
   const [y, m, d] = data.split('-').map(Number); const [h, mi] = String(hora || '0:0').split(':').map(Number);
@@ -367,7 +367,7 @@ async function rotasGoogle(req, env, url, ctx) {
   }
   if (p === '/google/mapa' && req.method === 'POST') {
     const b = await req.json(), mapa = {};
-    for (const k of ['pessoal', 'trabalho', 'casal', 'dele']) { const m = b && b[k]; if (m && m.conta && m.calId) mapa[k] = { conta: String(m.conta), calId: String(m.calId), nome: String(m.nome || '') }; }
+    for (const k of ['pessoal', 'trabalho', 'casal', 'dele', 'trabalhop']) { const m = b && b[k]; if (m && m.conta && m.calId) mapa[k] = { conta: String(m.conta), calId: String(m.calId), nome: String(m.nome || '') }; }
     await env.DESENRASCA.put('g:mapa', JSON.stringify(mapa));
     return json({ ok: true, removidos: await limpaSoltas(env) });
   }

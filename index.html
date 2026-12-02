@@ -391,16 +391,20 @@ const FRENTES=[
  {id:'comida',nome:'Comida e Compras',c:'ocre'},{id:'cozinheira',nome:'Cozinheira',c:'rose'},
  {id:'faxineira',nome:'Faxineira',c:'teal'},{id:'baba',nome:'Babá',c:'lav'}];
 const RESP=['Eu','Marido','Ambos','Equipe'];
+let ME='Eu';try{if(localStorage.getItem('feiticeira.v1.eu')==='Marido')ME='Marido'}catch(e){}
+const setME=v=>{ME=v;try{localStorage.setItem('feiticeira.v1.eu',v)}catch(e){}};
+const REOUTRO=()=>ME==='Eu'?/\b(marido|ele|dele|pedro|pro marido|pra ele)\b/:/\b(mariana|ela|dela|esposa|pra ela|pra mariana)\b/;
 const RN=r=>({Eu:'Mariana',Marido:'Pedro'}[r]||r||'');
 const TEMPOS=[{id:'curto',nome:'5–10 min'},{id:'medio',nome:'30–45 min'},{id:'rua',nome:'Na rua'}];
 const CALS=[
- {id:'pessoal',nome:'Minha pessoal',sub:'Conta pessoal',c:'lav'},
- {id:'trabalho',nome:'Meu trabalho',sub:'Conta da produtora',c:'mist'},
- {id:'casal',nome:'Do casal',sub:'Casa, bebê, pets, vacinas',c:'sage'},
- {id:'dele',nome:'Dele',sub:'Agenda do marido',c:'terra'}];
+ {id:'casal',nome:'Agenda do casal',sub:'Casa, bebê, pets, vacinas',c:'sage'},
+ {id:'pessoal',nome:'Agenda da Mariana',sub:'Conta pessoal',c:'lav'},
+ {id:'trabalho',nome:'Trabalho da Mariana',sub:'Conta da produtora',c:'mist'},
+ {id:'dele',nome:'Agenda do Pedro',sub:'Conta pessoal',c:'terra'},
+ {id:'trabalhop',nome:'Trabalho do Pedro',sub:'Conta de trabalho',c:'rose'}];
 const F=id=>FRENTES.find(f=>f.id===id)||FRENTES[2];
 const T=id=>TEMPOS.find(t=>t.id===id)||TEMPOS[0];
-const C=id=>CALS.find(c=>c.id===id)||CALS[2];
+const C=id=>CALS.find(c=>c.id===id)||CALS[0];
 const dot=f=>`<span class="dot" style="--c:var(--${F(f).c})"></span>`;
 
 /* ---------- Datas ---------- */
@@ -504,8 +508,9 @@ if(!S.limpo){
  S.limpo=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{agendaSync()}catch(e){}}
-let UI={tab:'home',anotando:false,homeEdit:false,notifOpen:false,notifMsg:'',fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos',comprasCanal:'todos',refCat:'todas',refQ:'',refEdit:null,refNova:false,offset:0,compras:'lista',equipe:'faxineira',calsOn:{pessoal:true,trabalho:true,casal:true,dele:true},agOff:0};
+let UI={tab:'home',anotando:false,homeEdit:false,notifOpen:false,notifMsg:'',fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos',comprasCanal:'todos',refCat:'todas',refQ:'',refEdit:null,refNova:false,offset:0,compras:'lista',equipe:'faxineira',calsOn:{pessoal:true,trabalho:true,casal:true,dele:true,trabalhop:true},agOff:0};
 try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
+if(UI.calsOn&&UI.calsOn.trabalhop===undefined)UI.calsOn.trabalhop=true;
 if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
@@ -545,10 +550,10 @@ function score(t){
 function sugFrente(t){const s=score(t);let best='casa',bv=0;for(const f of FRENTES){if(s[f.id]>bv){bv=s[f.id];best=f.id}}return bv?best:'casa'}
 function sugResp(t,frente){
  const n=norm(t);
- if(/\b(marido|ele|dele|pro marido|pra ele)\b/.test(n))return'Marido';
+ if(REOUTRO().test(n))return ME==='Eu'?'Marido':'Eu';
  if(/\b(nos dois|juntos|a gente|nos)\b/.test(n))return'Ambos';
  if(/\b(pedir pra|pedir para|pedir pro|cozinheira|faxineira|baba|jardineiro)\b/.test(n)&&!/\b(combinar|mostrar|explicar|ensinar)\b/.test(n))return'Equipe';
- if(/\b(eu|minha|meu|me)\b/.test(n))return'Eu';
+ if(/\b(eu|minha|meu|me)\b/.test(n))return ME;
  return{bebe:'Ambos',pets:'Ambos',casa:'Marido',chacara:'Marido',comida:'Eu',cozinheira:'Eu',faxineira:'Eu',baba:'Eu'}[frente];
 }
 function sugTempo(t){
@@ -1063,8 +1068,8 @@ function limpaTitulo(texto){
 }
 function agendaSug(t,prod){
  const n=norm(t);
- if(prod)return'trabalho';
- if(/\b(marido|dele|ele)\b/.test(n))return'dele';
+ if(prod)return ME==='Marido'?'trabalhop':'trabalho';
+ if(ME==='Marido'){if(/\b(mariana|ela|dela|esposa)\b/.test(n))return'pessoal';if(/\b(eu|meu|minha)\b/.test(n))return'dele'}else if(/\b(marido|dele|ele|pedro)\b/.test(n))return'dele';
  if(/\b(terapia|pilates|academia|amiga|cabelo|manicure|ginecolog\w*|psic\w*|dentista)\b/.test(n)&&!/\b(bebe|pets?|cachorr\w*|gat\w*)\b/.test(n))return'pessoal';
  return'casal';
 }
@@ -1457,7 +1462,7 @@ function rascunhoFantasma(texto){
  let sem=ws[0];if(/\bsemana que vem\b/.test(n))sem=ws[0]<=hojeIso()&&addD(ws[0],6)>=hojeIso()?ws[1]:ws[0];
  const dias=DS.map((d,i)=>new RegExp('\\b'+d).test(n)?i:-1).filter(i=>i>=0);
  const h=n.match(/\b(\d{1,2})(?:h|:)(\d{2})?\b/);
- const cal=/\b(cliente|reuniao|gravacao|filmagem|locacao|job|edicao)\b/.test(n)?'trabalho':/\b(marido|ele|dele)\b/.test(n)?'dele':'casal';
+ const cal=/\b(cliente|reuniao|gravacao|filmagem|locacao|job|edicao)\b/.test(n)?(ME==='Marido'?'trabalhop':'trabalho'):agendaSug(texto,false);
  const titulo=texto.replace(/\b(provavelmente|talvez|acho que|pode ser que|quem sabe|vou ter|vamos ter|vai ter|semana que vem|l[áa] pelas?|por volta d[ae]s?)\b/gi,'').replace(/\b(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?(?![\wÀ-ú])/gi,'').replace(/\b(às|as|pelas)?\s*\d{1,2}(h\d{0,2}|:\d{2})\b/gi,'').replace(/\b(na|no|e|,)\s*(?=\s|$)/gi,'').replace(/[,\s]+/g,' ').trim();
  return{titulo:titulo.charAt(0).toUpperCase()+titulo.slice(1),cal,semana:sem,dias,hora:h?String(h[1]).padStart(2,'0')+':'+(h[2]||'00'):'',nota:''};
 }
@@ -1496,7 +1501,7 @@ function rascunhoEvento(texto,frente){
  const n=norm(texto);const DS=['domingo','segunda','terca','quarta','quinta','sexta','sabado'];
  let off=0;if(/\bamanha\b/.test(n))off=1;else{const i=DS.findIndex(d=>new RegExp('\\b'+d).test(n));if(i>=0){off=(i-new Date().getDay()+7)%7||7}}
  const h=n.match(/\b(\d{1,2})(?:h|:)(\d{2})?\b/);
- const cal=/\b(cliente|reuniao|gravacao|job|edicao)\b/.test(n)?'trabalho':/\b(marido|ele|dele)\b/.test(n)?'dele':'casal';
+ const cal=/\b(cliente|reuniao|gravacao|job|edicao)\b/.test(n)?(ME==='Marido'?'trabalhop':'trabalho'):agendaSug(texto,false);
  const titulo=texto.replace(/\b(amanh[ãa]|hoje|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?(?![\wÀ-ú])/gi,'').replace(/\b(às|as)?\s*\d{1,2}(h\d{0,2}|:\d{2})\b/gi,'').replace(/\s+/g,' ').trim();
  return{titulo:titulo.charAt(0).toUpperCase()+titulo.slice(1),cal,data:iso(dia(off)),hora:h?String(h[1]).padStart(2,'0')+':'+(h[2]||'00'):''};
 }
@@ -1761,7 +1766,7 @@ async function renderShare(){
     const novC=(recebido.compras||[]).filter(e=>!S.compras.some(x=>x.id===e.id)).length;
     pv.innerHTML=`<div class="stack"><div class="preview">Código válido, de ${new Date(recebido.em).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. Traz <b>${novas}</b> tarefas novas, <b>${novC}</b> itens de compra e <b>${novEv}</b> compromissos que você não tem.</div>
      <button type="button" class="btn" id="imJ">Juntar com o meu</button>
-     <button type="button" class="btn ghost" id="imR">Trocar tudo pelo dele</button></div>`;
+     <button type="button" class="btn ghost" id="imR">Trocar tudo pelo recebido</button></div>`;
     $('#imJ').onclick=()=>{const old=JSON.stringify(S);const n=junta(recebido);save();fechaShare();toast(`Juntado: ${n.tarefas} tarefas, ${n.compras} compras, ${n.eventos} compromissos`,()=>{S=JSON.parse(old);save();render()})};
     $('#imR').onclick=()=>{const old=JSON.stringify(S);S={...S,tarefas:recebido.tarefas,compras:recebido.compras,cardapio:recebido.cardapio||S.cardapio,equipe:{...S.equipe,...recebido.equipe},eventos:recebido.eventos||S.eventos,fantasmas:recebido.fantasmas||S.fantasmas,refs:recebido.refs||S.refs};save();fechaShare();toast('Tudo trocado pelo dele',()=>{S=JSON.parse(old);save();render()})};
    }catch(e){recebido=null;pv.innerHTML=`<div class="preview err">${e.message==='navegador'?'Este navegador não consegue abrir esse código. Peça para ele mandar de novo pelo Chrome ou Safari atualizado.':'Não reconheci esse código. Confira se veio inteiro, do começo “DESENRASCA-” até o fim.'}</div>`}};
@@ -2254,11 +2259,11 @@ Código: CONVITE:${b64u({u:DS.url,k:DS.chave})}
 
 Não precisa digitar endereço nem chave. Não encaminhe esta mensagem para ninguém.`;
 function leConvite(txt){const m=String(txt||'').match(/(?:convite=|CONVITE:)([A-Za-z0-9_-]+)/)||String(txt||'').trim().match(/^([A-Za-z0-9_-]{20,})$/);if(!m)return null;try{const o=b64d(m[1]);return o&&o.u&&o.k?{url:o.u,chave:o.k}:null}catch(e){return null}}
-async function entraConvite(txt){const c=leConvite(txt);if(!c)return'Não reconheci esse convite. Peça para copiar de novo.';return dadosLigar(c.url,c.chave)}
+async function entraConvite(txt){const c=leConvite(txt);if(!c)return'Não reconheci esse convite. Peça para copiar de novo.';setME('Marido');return dadosLigar(c.url,c.chave)}
 let GS={est:null,msg:'',carregando:false};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DS.on&&GS.msg&&GS.msg.indexOf('Depois de autorizar')===0){gEstado().then(()=>viewHome())}});
 async function gEstado(){GS.carregando=true;try{const r=await fetch(DS.url+'/google/estado',{headers:{'x-chave':DS.chave}});if(!r.ok)throw 0;GS.est=await r.json();GS.msg=''}catch(e){GS.msg='Não consegui falar com o servidor. Atualize o servidor com o código novo e tente de novo.'}GS.carregando=false}
-const CALS_G=[['casal','Do casal'],['pessoal','Minha pessoal'],['trabalho','Meu trabalho'],['dele','Dele']];
+const CALS_G=[['casal','Agenda do casal'],['pessoal','Agenda da Mariana'],['trabalho','Trabalho da Mariana'],['dele','Agenda do Pedro'],['trabalhop','Trabalho do Pedro']];
 function googleCard(){
  const t='<div class="eyebrow" style="margin:14px 0 2px">Google Agenda</div>';
  if(!GS.est)return t+`${GS.msg?`<p class="hint" style="margin:0 0 6px">${esc(GS.msg)}</p>`:''}<div class="hchips"><button type="button" class="btn small" id="gsVer">${GS.carregando?'Abrindo…':'Configurar'}</button></div>`;
@@ -2274,9 +2279,10 @@ function googleCard(){
   ${GS.msg?`<p class="hint" style="margin:6px 0 0">${esc(GS.msg)}</p>`:''}`}
 function dadosCard(){
  const tit='<div class="eyebrow" style="margin:14px 0 2px">Compartilhar entre aparelhos</div>';
- if(!FORA_ARTEFATO)return tit+'<p class="hint" style="margin:0">Só no app publicado.</p>';
+ const quem=`<div class="hchips" style="margin:6px 0 10px;align-items:center"><span class="hint">Neste aparelho sou</span><button type="button" class="chip ${ME==='Eu'?'on':''}" data-me="Eu">Mariana</button><button type="button" class="chip ${ME==='Marido'?'on':''}" data-me="Marido">Pedro</button></div>`;
+ if(!FORA_ARTEFATO)return tit+quem+'<p class="hint" style="margin:0">Só no app publicado.</p>';
  if(DS.on){const h=DS.ult?new Date(DS.ult).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'ainda não';
-  return tit+`<p style="margin:0;font-size:15px">Ligado. Conferido: ${h}.</p>
+  return tit+quem+`<p style="margin:0;font-size:15px">Ligado. Conferido: ${h}.</p>
   ${DS.erro?`<p class="hint" style="margin:4px 0 0">${esc(DS.erro)}</p>`:''}
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn" id="dsConv">Copiar convite para o Pedro</button></div>
   ${UI.convTxt?`<p class="hint" style="margin:8px 0 4px">Não consegui copiar sozinho. Segure no texto abaixo, escolha Selecionar tudo e Copiar.</p><textarea class="step-input" id="dsConvTx" readonly rows="8" style="font-size:14px">${esc(UI.convTxt)}</textarea>`:''}
@@ -2285,7 +2291,7 @@ function dadosCard(){
   ${googleCard()}
   <div class="eyebrow" style="margin:14px 0 2px">Ver em outro calendário</div>
   <div class="hchips"><a class="btn small" id="dsCal" href="${esc(DS.url.replace(/^https?:/,'webcal:')+'/agenda.ics?k='+encodeURIComponent(DS.chave))}">Assinar no Calendário do iPhone</a><button type="button" class="btn ghost small" id="dsCopia">Copiar link (Google Agenda)</button></div>`:''}`}
- return tit+`<input class="step-input" id="dsConvIn" style="font-size:16px;margin-bottom:6px" placeholder="Colar o convite aqui" autocapitalize="off" autocorrect="off"><div class="hchips" style="margin-bottom:10px"><button type="button" class="btn small" id="dsConvOk">Entrar com convite</button></div>
+ return tit+quem+`<input class="step-input" id="dsConvIn" style="font-size:16px;margin-bottom:6px" placeholder="Colar o convite aqui" autocapitalize="off" autocorrect="off"><div class="hchips" style="margin-bottom:10px"><button type="button" class="btn small" id="dsConvOk">Entrar com convite</button></div>
   <input class="step-input" id="dsUrl" style="font-size:16px;margin-bottom:6px" placeholder="Endereço do servidor (https://…workers.dev)" autocapitalize="off" autocorrect="off" inputmode="url" value="${esc(PUSH.url||'')}">
   <input class="step-input" id="dsChave" style="font-size:16px" placeholder="Chave (a frase combinada)" autocapitalize="off" autocorrect="off" type="password">
   <div class="hchips" style="margin-top:8px"><button type="button" class="btn small" id="dsOn">Ligar compartilhamento</button></div>`}
@@ -2293,6 +2299,7 @@ function bindDados(){
  const g=id=>document.getElementById(id),msg=t=>{UI.notifMsg=t;viewHome()};
  if(DS.on&&!GS.est&&!GS.carregando&&!GS.tentou){GS.tentou=true;gEstado().then(()=>{if(document.getElementById('gsVer')||true)viewHome()})}
  const on=g('dsOn');if(on)on.onclick=async()=>{on.disabled=true;on.textContent='Ligando…';msg(await dadosLigar(g('dsUrl').value,g('dsChave').value))};
+ document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{setME(b.dataset.me);viewHome()});
  const cv=g('dsConv');if(cv)cv.onclick=async()=>{const t=conviteMsg();try{await navigator.clipboard.writeText(t);UI.convTxt='';toast('Convite copiado. É só colar numa mensagem para o Pedro.')}catch(e){UI.convTxt=t;viewHome()}};
  const dm=g('dsMais');if(dm)dm.onclick=()=>{UI.dsMais=!UI.dsMais;viewHome()};
  const co=g('dsConvOk');if(co)co.onclick=async()=>{co.disabled=true;co.textContent='Entrando…';msg(await entraConvite(g('dsConvIn').value))};
