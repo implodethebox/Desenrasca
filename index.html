@@ -356,6 +356,15 @@ nav.tabs svg{width:22px;height:22px}
 .cs{background:var(--bg);width:100%;max-width:560px;max-height:93vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
 .cs .sh-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hc{background:var(--surface);border-radius:22px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+/* Cores por secção: tons lavados sempre sobre branco (opacos), com texto escuro, nos dois modos. */
+:root{--t-livre:#dce6d4;--t-agenda:#fbf9f5;--t-compras:#f3e7c2;--t-alerta:#f2d5cc;--t-equipe:#e3dcef}
+.tone{background:var(--tone)!important;color:var(--fg);--fg:#34332f;--muted:#6b665d;--line:rgba(52,51,47,.13);--stone:rgba(52,51,47,.09);--surface:rgba(255,255,255,.5);--btn:#34332f;--btn-fg:#fbf9f5;--mist-ink:#3e5365;--terra-ink:#8a4f3a;--sage-ink:#4c5c46}
+.t-livre{--tone:var(--t-livre)}.t-agenda{--tone:var(--t-agenda)}.t-compras{--tone:var(--t-compras)}.t-alerta{--tone:var(--t-alerta)}.t-equipe{--tone:var(--t-equipe)}
+.atalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.atalho{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;min-height:104px;padding:16px;border:0;border-radius:22px;text-align:left;box-shadow:var(--shadow);font-weight:600;font-size:16px;line-height:1.25;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .12s}
+.atalho svg{width:26px;height:26px}
+[data-atpick] svg{width:22px;height:22px;flex:none}
+.atalho:active,.atalho.prende{transform:scale(.97)}
 .hc .hh{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hl{display:flex;flex-direction:column}
 .hl .it{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.35}
@@ -812,7 +821,7 @@ function abreMais(){
  const el=$('#sheet');
  el.innerHTML=`<div class="sheet-bg" id="shBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sh-head"><h2 id="shT" style="margin:0">Mais</h2><button type="button" class="x" id="shX" aria-label="Fechar">×</button></div>
-  <div class="stack">${MAIS.map(([id,n,d])=>`<button type="button" class="front" data-mais="${id}" style="width:100%;text-align:left;gap:14px;min-height:64px;${UI.tab===id?'outline:2px solid var(--line)':''}"><span style="display:grid;place-items:center;width:28px;flex:none">${I[id]}</span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:17px">${n}</span></span></button>`).join('')}<button type="button" class="front" id="maisAj" style="width:100%;text-align:left;gap:14px;min-height:56px"><span style="display:grid;place-items:center;width:28px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:16px">Ajustes</span></span></button></div></div></div>`;
+  <div class="stack">${MAIS.map(([id,n,d])=>`<button type="button" class="front tone ${{compras:'t-compras',cola:'t-alerta',equipe:'t-equipe'}[id]||''}" data-mais="${id}" style="width:100%;text-align:left;gap:14px;min-height:64px;${UI.tab===id?'outline:2px solid var(--line)':''}"><span style="display:grid;place-items:center;width:28px;flex:none">${I[id]}</span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:17px">${n}</span></span></button>`).join('')}<button type="button" class="front" id="maisAj" style="width:100%;text-align:left;gap:14px;min-height:56px"><span style="display:grid;place-items:center;width:28px;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span><span style="display:flex;flex-direction:column;gap:2px"><span class="nm" style="font-size:16px">Ajustes</span></span></button></div></div></div>`;
  const fecha=()=>{el.innerHTML=''};
  $('#shX').onclick=fecha;$('#shBg').onclick=e=>{if(e.target.id==='shBg')fecha()};
  el.querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>{fecha();go(b.dataset.mais)});
@@ -2128,13 +2137,48 @@ function proxItens(){
  return[...ev,...gh].map(x=>({...x,pas:x.k==='ev'&&jaPassou(x.d,x.h)})).sort((a,b)=>(a.pas?1:0)-(b.pas?1:0)||(a.d+a.h).localeCompare(b.d+b.h))}
 const HKEY=KEY+'.home';
 const HBLOCOS=[['urgentes','Para olhar primeiro'],['prox','Próximos 7 dias'],['livre','Tempo livre agora'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
-const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true}});
+/* Atalhos da Home: 4 botões grandes. Toque longo (ou botão direito) troca o atalho. */
+const ATALHOS={
+ nota:{n:'Nota rápida',t:'t-agenda',i:()=>I.captura,f:()=>abreAnotar()},
+ evento:{n:'Adicionar na agenda',t:'t-agenda',i:()=>I.cal,f:()=>{UI.novoEv={titulo:'',cal:'casal',data:hojeIso(),hora:''};go('agendas');const t=$('#evT');if(t)t.focus()}},
+ cola:{n:'Ver Cola',t:'t-alerta',i:()=>I.cola,f:()=>go('cola')},
+ livre:{n:'Tempo livre agora',t:'t-livre',i:()=>I.livre,f:()=>go('livre')},
+ agendas:{n:'Ver agendas',t:'t-agenda',i:()=>I.agendas,f:()=>go('agendas')},
+ compras:{n:'Compras',t:'t-compras',i:()=>I.compras,f:()=>go('compras')},
+ equipe:{n:'Equipe',t:'t-equipe',i:()=>I.equipe,f:()=>go('equipe')}
+};
+const APAD=['nota','evento','cola','livre'];
+const HPAD=()=>({ordem:HBLOCOS.map(b=>b[0]),off:{compras:true,recentes:true},atalhos:[...APAD]});
 let HOME=HPAD();
-try{const x=JSON.parse(localStorage.getItem(HKEY));if(x&&Array.isArray(x.ordem)){const ids=HBLOCOS.map(b=>b[0]);const o=x.ordem.filter(i=>ids.includes(i));ids.forEach(i=>{if(!o.includes(i))o.push(i)});HOME={ordem:o,off:x.off||{}}}}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(HKEY));if(x&&Array.isArray(x.ordem)){const ids=HBLOCOS.map(b=>b[0]);const o=x.ordem.filter(i=>ids.includes(i));ids.forEach(i=>{if(!o.includes(i))o.push(i)});HOME={ordem:o,off:x.off||{},atalhos:Array.isArray(x.atalhos)&&x.atalhos.length===4?x.atalhos.map((a,i)=>ATALHOS[a]?a:APAD[i]):[...APAD]}}}catch(e){}
 const saveH=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HOME))}catch(e){}};
+function bindAtalhos(){
+ app.querySelectorAll('[data-atalho]').forEach(b=>{
+  const i=+b.dataset.atalho;let tm=null,longo=false,x0=0,y0=0;
+  const solta=()=>{clearTimeout(tm);tm=null;b.classList.remove('prende')};
+  b.addEventListener('pointerdown',e=>{if(e.button)return;longo=false;x0=e.clientX;y0=e.clientY;b.classList.add('prende');
+   tm=setTimeout(()=>{longo=true;solta();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}trocaAtalho(i)},500)});
+  b.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)solta()});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,solta));
+  b.addEventListener('contextmenu',e=>{e.preventDefault();if(!longo){solta();trocaAtalho(i)}});
+  b.onclick=e=>{if(longo){e.preventDefault();longo=false;return}ATALHOS[HOME.atalhos[i]].f()};
+ });
+}
+function trocaAtalho(i){
+ const el=$('#sheet'),atual=HOME.atalhos[i];
+ el.innerHTML=`<div class="sheet-bg" id="atBg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="atT">
+  <div class="sh-head"><h2 id="atT" style="margin:0">Trocar atalho</h2><button type="button" class="x" id="atX" aria-label="Fechar">×</button></div>
+  <div class="stack">${Object.entries(ATALHOS).map(([id,k])=>`<button type="button" class="front tone ${k.t}" data-atpick="${id}" style="width:100%;gap:14px;min-height:60px;${id===atual?'outline:2px solid var(--fg);outline-offset:2px':''}">${k.i()}<span class="nm">${k.n}</span>${id===atual?'<span class="n">atual</span>':''}</button>`).join('')}
+  <button type="button" class="linkbtn" id="atPad" style="align-self:flex-start;margin-top:4px">Voltar os 4 ao padrão</button></div></div></div>`;
+ const fecha=()=>{el.innerHTML=''};
+ $('#atX').onclick=fecha;$('#atBg').onclick=e=>{if(e.target.id==='atBg')fecha()};
+ el.querySelectorAll('[data-atpick]').forEach(b=>b.onclick=()=>{HOME.atalhos[i]=b.dataset.atpick;saveH();fecha();viewHome()});
+ $('#atPad').onclick=()=>{HOME.atalhos=[...APAD];saveH();fecha();viewHome();toast('Atalhos no padrão')};
+}
 function homePainel(){
  const nome=id=>HBLOCOS.find(b=>b[0]===id)[1];
  return`<div class="hc" id="hpanel"><div class="hh"><span class="eyebrow">Personalizar Home</span><button type="button" class="linkbtn" id="hdone">Pronto</button></div>
+  <p class="hint" style="margin:0">Para trocar um dos 4 atalhos: toque longo nele (ou botão direito no computador).</p>
   <div>${HOME.ordem.map((id,i)=>`<div class="nrow"><input type="checkbox" id="hv-${id}" data-hv="${id}" ${HOME.off[id]?'':'checked'}><label for="hv-${id}">${nome(id)}</label><button type="button" class="btn ghost small" data-hup="${id}" ${i===0?'disabled':''} aria-label="Subir ${nome(id)}">↑</button><button type="button" class="btn ghost small" data-hdn="${id}" ${i===HOME.ordem.length-1?'disabled':''} aria-label="Descer ${nome(id)}">↓</button></div>`).join('')}</div>
   <button type="button" class="linkbtn" id="hreset2" style="align-self:flex-start">Voltar ao padrão</button></div>`}
 function ajustesPainel(){
@@ -2155,23 +2199,23 @@ function viewHome(){
  const emBreve=S.tarefas.filter(t=>t.rec&&!t.feito).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3);
  const abertas=S.compras.filter(i=>!i.feito).slice(0,4);
  const B={
-  urgentes:`<div class="hc" style="background:color-mix(in srgb,var(--terra) 14%,var(--surface))"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
+  urgentes:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Para olhar primeiro</span></div>
    ${urg.length?`<div class="hl">${urg.slice(0,3).map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>${urg.length>3?`<span class="hint">e mais ${urg.length-3}</span>`:''}<button type="button" class="linkbtn" data-goto="livre" style="align-self:flex-start">Abrir no Tempo livre</button>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
   </div>`,
-  prox:`<div class="hc"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
+  prox:`<div class="hc tone t-agenda"><div class="hh"><span class="eyebrow">Próximos 7 dias</span>${ouvirBtn('gh')}</div>
    ${prox.length?`<div class="hl">${prox.slice(0,5).map(x=>`<div class="it ${x.k}${x.pas?' pas':''}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
-  livre:`<div class="hc"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
+  livre:`<div class="hc tone t-livre"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
    ${livre.length?`<div class="hl">${livre.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada esperando. Aproveite.</p>'}
    <button type="button" class="btn small" data-goto="livre" style="align-self:flex-start">Abrir Tempo livre</button>
   </div>`,
-  cola:`<div class="hc"><div class="hh"><span class="eyebrow">Cola rápida</span></div>
+  cola:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Cola rápida</span></div>
    ${rot.length?`<p style="margin:0;font-size:15px">${rot.length===1?'1 rotina chegou':rot.length+' rotinas chegaram'} hoje. Sem pressa, entram no Tempo livre.</p>`:'<p style="margin:0;font-size:15px;color:var(--muted)">Nenhuma rotina chegando hoje.</p>'}
    <div class="hchips">${S.refs.slice(0,4).map(r=>`<button type="button" class="chip" data-hcola="${r.id}">${esc(rcat(r.cat))}: ${esc(r.titulo)}</button>`).join('')}</div>
    <button type="button" class="linkbtn" data-goto="cola" style="align-self:flex-start">Abrir a Cola rápida</button>
   </div>`,
-  compras:`<div class="hc"><div class="hh"><span class="eyebrow">Compras e recorrências</span></div>
+  compras:`<div class="hc tone t-compras"><div class="hh"><span class="eyebrow">Compras e recorrências</span></div>
    ${abertas.length?`<div class="hl">${abertas.map(i=>`<div class="it"><span class="tx">${esc(i.texto)}</span><span class="w">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</span></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Lista vazia por aqui.</p>'}
    <button type="button" class="linkbtn" data-goto="compras" style="align-self:flex-start">Abrir Compras</button>
    ${emBreve.length?`<div class="eyebrow" style="margin-top:8px">Rotinas chegando</div><div class="hl">${emBreve.map(t=>{const n=Math.round((fromIso(t.due)-fromIso(hojeIso()))/864e5);return`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="w">${n<=0?'hoje':n===1?'amanhã':'em '+n+' dias'}</span></div>`}).join('')}</div><button type="button" class="linkbtn" id="hrot" style="align-self:flex-start">Ver todas as rotinas</button>`:''}
@@ -2184,12 +2228,14 @@ function viewHome(){
  app.innerHTML=head()+`<section class="view">
   <div><h1>Hoje, <em>com calma</em></h1></div>
   <div style="display:flex;justify-content:flex-end;margin:-14px 0 -10px"><button type="button" class="linkbtn" id="hajust" aria-label="Ajustes e lembretes" aria-expanded="${!!UI.ajustes}" style="color:var(--muted);display:inline-flex;align-items:center;margin-right:14px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button><button type="button" class="linkbtn" id="hpers" style="font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Personalizar Home</button></div>
+  <div class="atalhos">${HOME.atalhos.map((a,i)=>{const k=ATALHOS[a];return`<button type="button" class="atalho tone ${k.t}" data-atalho="${i}" aria-label="${k.n} (toque longo para trocar)">${k.i()}<span>${k.n}</span></button>`}).join('')}</div>
   ${UI.ajustes?ajustesPainel():''}
   ${UI.homeEdit?homePainel():''}
   ${visiveis.map(id=>B[id]).join('')}
   ${!visiveis.length?'<div class="empty"><div class="big">Home vazia.</div></div>':''}
  </section>`;
  $('#hpers').onclick=()=>{UI.homeEdit=!UI.homeEdit;viewHome()};
+ bindAtalhos();
  $('#hajust').onclick=()=>{UI.ajustes=!UI.ajustes;UI.limpar=false;if(UI.ajustes)UI.notifOpen=true;viewHome()};
  const ad=$('#adone');if(ad)ad.onclick=()=>{UI.ajustes=false;UI.limpar=false;viewHome()};
  const lt=$('#limpa');if(lt)lt.onclick=()=>{UI.limpar=true;viewHome()};
@@ -2197,7 +2243,7 @@ function viewHome(){
  const ls=$('#limpaSim');if(ls)ls.onclick=()=>{const old=S;UI.ajustes=false;UI.limpar=false;S=seed();save();render();toast('Tudo limpo',()=>{S=old;save();render()})};
  if(UI.homeEdit){
   $('#hdone').onclick=()=>{UI.homeEdit=false;viewHome()};
-  $('#hreset2').onclick=()=>{HOME=HPAD();saveH();viewHome();toast('Home no padrão')};
+  $('#hreset2').onclick=()=>{HOME={...HPAD(),atalhos:HOME.atalhos};saveH();viewHome();toast('Home no padrão')};
   app.querySelectorAll('[data-hv]').forEach(c=>c.onchange=()=>{HOME.off[c.dataset.hv]=!c.checked;saveH();viewHome()});
   const mv=(id,d)=>{const i=HOME.ordem.indexOf(id),j=i+d;if(j<0||j>=HOME.ordem.length)return;[HOME.ordem[i],HOME.ordem[j]]=[HOME.ordem[j],HOME.ordem[i]];saveH();viewHome()};
   app.querySelectorAll('[data-hup]').forEach(b=>b.onclick=()=>mv(b.dataset.hup,-1));
