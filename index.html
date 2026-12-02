@@ -2182,7 +2182,8 @@ function proxItens(){
  const gh=fantasmasProx().map(g=>({k:'gh',d:(g.datas&&g.datas.filter(x=>x>=hi)[0])||(g.semana>hi?g.semana:hi),h:g.hora||'',t:g.titulo,w:g.datas&&g.datas.length?'':quandoGh(g)}));
  return[...ev,...gh].map(x=>({...x,pas:x.k==='ev'&&jaPassou(x.d,x.h)})).sort((a,b)=>(a.pas?1:0)-(b.pas?1:0)||(a.d+a.h).localeCompare(b.d+b.h))}
 const HKEY=KEY+'.home';
-const HBLOCOS=[['urgentes','Urgentes'],['livre','Tempo livre agora'],['prox','Próximos 7 dias'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
+/* Urgentes saiu da Home (2026-12-02): as urgências continuam no Tempo livre. */
+const HBLOCOS=[['livre','Tempo livre agora'],['prox','Próximos 7 dias'],['cola','Cola rápida'],['frentes','Frentes'],['compras','Compras e recorrências'],['recentes','Últimas anotações']];
 /* Atalhos da Home: 4 botões grandes. Toque longo (ou botão direito) troca o atalho. */
 const ATALHOS={
  nota:{n:'Nota rápida',t:'t-nota',i:()=>I.captura,f:()=>abreAnotar()},
@@ -2465,7 +2466,7 @@ const NOVIDADES={id:'2026-12-02',titulo:'Novidades de hoje',itens:[
  '4 atalhos grandes na Home: Nota rápida, Adicionar na agenda, Ver Cola e Tempo livre agora',
  'Toque longo num atalho para trocar por outro',
  'Botão de raio no canto com os mesmos atalhos, quando a Home não está à vista',
- 'Home em nova ordem: Urgentes, Tempo livre agora, Próximos 7 dias e Cola rápida',
+ 'Home em nova ordem: Tempo livre agora, Próximos 7 dias e Cola rápida',
  'Próximos 7 dias com linhas alternadas, mais fácil de ler',
  'Barra de baixo nova, com a Home no centro e Compras e Cola rápida à mão',
  'Personalizar Home agora fica no final da Home',
