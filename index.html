@@ -1077,6 +1077,7 @@ const mondayOf=d=>addD(d,-((fromIso(d).getDay()+6)%7));
 const idxDia=d=>(fromIso(d).getDay()+6)%7;
 const WD='segunda|terca|quarta|quinta|sexta|sabado|domingo';
 const ORD=['segunda','terca','quarta','quinta','sexta','sabado','domingo'];
+const NUMH='uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze',NUMV={uma:1,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12};
 const RX_INC=/\b(provavelmente|talvez|acho que|pode ser que|quem sabe|la pelas?|por volta|mais ou menos|a confirmar|ainda nao fechou|previsao|se der)\b/;
 const RX_PROD_FORTE=/\b(ppm|locacao|locacoes|casting|figurino|decupagem|briefing|diaria|diarias|filmagem|filmagens|gravacao|gravacoes|gravar|set|catering|direcao de arte|direcao de fotografia|cliente|clientes|agencia|pre-?producao|pos-?producao|copia bruta|corte bruto|color grading)\b/;
 const RX_PROD_FRACO=/\b(ensaio|chamada|fotografia|som|bruta|montagem|corte|color|finalizacao|entrega|reuniao|pos)\b/;
@@ -1087,8 +1088,12 @@ function lerTempo(texto){
  const o={datas:[],semana:null,hora:'',periodo:'',incerto:RX_INC.test(n),achou:false};
  let m=n.match(/\b(\d{1,2})(?:h(\d{2})?|:(\d{2}))(?!\d)/);
  if(m&&+m[1]<=23)o.hora=String(m[1]).padStart(2,'0')+':'+(m[2]||m[3]||'00');
- else{m=n.match(/\b(?:as|pelas|umas)\s+(\d{1,2})\b(?!\s*(?:\/|dias|min))/);if(m&&+m[1]>=1&&+m[1]<=23)o.hora=String(m[1]).padStart(2,'0')+':00'}
- if(/\b(de|pela)\s+manha\b/.test(n))o.periodo='manha';else if(/\b(de|a|pela)\s+tarde\b/.test(n))o.periodo='tarde';else if(/\b(de|a|pela)\s+noite\b/.test(n))o.periodo='noite';
+ else{m=n.match(/\b(?:as|pelas|umas)\s+(\d{1,2})\b(?!\s*(?:\/|dias|min))(\s+e\s+meia)?/);if(m&&+m[1]>=1&&+m[1]<=23)o.hora=String(m[1]).padStart(2,'0')+(m[2]?':30':':00')
+  else{m=n.match(new RegExp('\\b(?:as|pelas|umas|a)\\s+('+NUMH+')\\b(\\s+e\\s+meia)?'));if(m)o.hora=String(NUMV[m[1]]).padStart(2,'0')+(m[2]?':30':':00')
+   else if(/\bmeio[\s-]dia\b/.test(n))o.hora=/\bmeio[\s-]dia\s+e\s+meia\b/.test(n)?'12:30':'12:00';else if(/\bmeia[\s-]noite\b/.test(n))o.hora='00:00'}}
+ if(/\b(de|da|pela)\s+manha\b/.test(n))o.periodo='manha';else if(/\b(de|da|a|pela)\s+tarde\b/.test(n))o.periodo='tarde';else if(/\b(de|da|a|pela)\s+noite\b/.test(n))o.periodo='noite';
+ /* "às duas da tarde" = 14h; "às oito da noite" = 20h */
+ if(o.hora&&/\b(da|de)\s+(tarde|noite)\b/.test(n)){const h=+o.hora.slice(0,2);if(h>=1&&h<12)o.hora=String(h+12).padStart(2,'0')+o.hora.slice(2)}
  const set=new Set();
  const proxSem=/\b(semana que vem|proxima semana)\b/.test(n);
  const baseSem=proxSem?((ws[0]<=hi&&addD(ws[0],6)>=hi)?ws[1]:ws[0]):null;
@@ -1108,11 +1113,27 @@ function limpaTitulo(texto){
  let t=texto;
  const pats=[RX_INC,/\b(tenho|temos|vou ter|vamos ter|vai ter)\b/,/\b(pela |de |a )?(manha|tarde|noite)\b/,/\bdepois de amanha\b/,/\bamanha\b/,/\bhoje\b/,/\b(semana que vem|proxima semana)\b/,
   new RegExp('(?:\\b(?:na|no|nas|nos|em)\\s+)?\\b(?:'+WD+')(?:-feira)?\\b'),/\b(?:dia )?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/,/\bdia \d{1,2}\b/,
-  /(?:\b(?:as|pelas|umas)\s+)?\b\d{1,2}(?:h\d{0,2}|:\d{2})(?!\d)/,/\b(?:as|pelas|umas)\s+\d{1,2}\b(?!\s*(?:\/|dias|min))/];
+  /(?:\b(?:as|pelas|umas)\s+)?\b\d{1,2}(?:h\d{0,2}|:\d{2})(?!\d)/,/\b(?:as|pelas|umas)\s+\d{1,2}\b(?!\s*(?:\/|dias|min))(?:\s+e\s+meia)?/,
+  new RegExp('\\b(?:as|pelas|umas|a)\\s+(?:'+NUMH+')\\b(?:\\s+e\\s+meia)?'),/\b(?:ao\s+|ate\s+o\s+)?meio[\s-]dia(?:\s+e\s+meia)?\b/,/\b(?:a\s+)?meia[\s-]noite\b/,/\b(?:da|de)\s+(?:manha|tarde|noite)\b/];
  for(let k=0;k<40;k++){let hit=false;const n=norm(t);for(const re of pats){const m=n.match(re);if(m&&m[0].length){t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);hit=true;break}}if(!hit)break}
  t=t.replace(/[,;]+/g,' ').replace(/\s+/g,' ').trim();
- for(let k=0;k<4;k++)t=t.replace(/^(e|na|no|em|as|a|o|de|que|para|pra)\s+/i,'').replace(/\s+(e|na|no|em|as|a|de|que|para|pra)$/i,'');
+ t=tiraSujeito(t);
+ for(let k=0;k<4;k++)t=t.replace(/^(e|na|no|em|as|a|o|de|que|para|pra)\s+/i,'').replace(/\s+(e|na|no|em|as|a|de|da|que|para|pra)$/i,'');
+ t=tiraSujeito(t);
  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+/* Fala → título: "a gente vai no Poupatempo" → "ir no Poupatempo"; "vou levar o carro" → "levar o carro". Sem IA, só regras. */
+function tiraSujeito(t){
+ const suj=/^(?:a gente|nos|eu|ele|ela|eles|elas|voces|voce|o pedro|a mariana)\s+/;
+ const aux=/^(?:vai|vou|vamos|vao|tenho que|tenho de|temos que|temos de|tem que|tem de|preciso|precisamos|precisa|devo|devemos|quero|queremos|bora|tenho|temos|tem)\s+/;
+ for(let k=0;k<3;k++){
+  const n=norm(t);let m=n.match(suj);if(m){t=t.slice(m[0].length);continue}
+  m=n.match(aux);if(!m)break;
+  const resto=t.slice(m[0].length),nr=norm(resto),v=m[0].trim();
+  if(/^(?:vai|vou|vamos|vao|bora)$/.test(v)&&/^(?:no|na|nos|nas|ao|a|aos|as|pro|pra|para|pro|em|num|numa|la|ali|buscar|ver)\b/.test(nr)&&!/^\w+(?:ar|er|ir|or)\b/.test(nr)){t='ir '+resto;break}
+  t=resto;
+ }
+ return t.trim();
 }
 function agendaSug(t,prod){
  const n=norm(t);
@@ -1318,11 +1339,14 @@ function salvarEv(){
   toast('Compromisso guardado',()=>{S.eventos=S.eventos.filter(x=>!evs.some(y=>y.id===x.id));ULT=null;save();render()});
  }
 }
+/* Agenda ligada ao Google (Ajustes → Google Agenda): o servidor envia sozinho, não precisa de botão. */
+const gSinc=cal=>{const m=typeof GS!=='undefined'&&GS.est&&GS.est.mapa&&GS.est.mapa[cal];return!!(m&&m.conta&&m.calId)};
 function ultBox(){
  if(!ULT)return'';
  const evs=ULT.evs.map(id=>S.eventos.find(x=>x.id===id)).filter(Boolean);
  return`<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div><b>Guardado.</b> ${esc(ULT.desc)}<br><span class="hint">${esc(ULT.quando)}</span></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">${evs.slice(0,2).map(e=>`<a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda${evs.length>1?' ('+diaCurto(e.data)+')':''}</a>`).join('')}<button type="button" class="btn small ghost" data-goto="agendas">Ver nas agendas</button></div></div>`;
+  ${evs.length&&evs.every(e=>gSinc(e.cal))?'<span class="hint">Vai sozinho para a Google Agenda em alguns minutos.</span>':''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${evs.filter(e=>!gSinc(e.cal)).slice(0,2).map(e=>`<a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda${evs.length>1?' ('+diaCurto(e.data)+')':''}</a>`).join('')}<button type="button" class="btn small ghost" data-goto="agendas">Ver nas agendas</button></div></div>`;
 }
 function salvar(){
  const t=D.texto.trim();if(!t)return;
