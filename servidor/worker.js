@@ -243,12 +243,14 @@ async function gListaEventos(env, conta, calId, de, ate) {
   return out;
 }
 
+/* Economia de KV (limite diário do plano gratuito): o "lock" agora fica na memória do Worker (antes eram 1 escrita + 1 exclusão no KV a cada conferência),
+   e a conferência pode ser pulada se a última foi há pouco tempo (só leitura, que é barata). */
+let gOcupadoAte = 0;
 async function rodaGoogle(env, folga) {
-  const l = await env.DESENRASCA.get('g:lock');
-  if (l && Date.now() - Number(l) < 55000) return { ok: true, ocupado: true };
+  if (Date.now() < gOcupadoAte) return { ok: true, ocupado: true };
   if (folga) { const u = await env.DESENRASCA.get('g:ult', 'json'); if (u && Date.now() - u.ult < folga) return { ok: true, recente: true }; }
-  await env.DESENRASCA.put('g:lock', String(Date.now()), { expirationTtl: 60 });
-  try { return await rodaGoogle2(env); } finally { await env.DESENRASCA.delete('g:lock'); }
+  gOcupadoAte = Date.now() + 55000;
+  try { return await rodaGoogle2(env); } finally { gOcupadoAte = 0; }
 }
 /* Agenda tirada da sincronização (ou trocada): os eventos que vieram do Google saem do app e o vínculo é desfeito.
    Nada é apagado no Google. Eventos criados no app ficam no app. */
@@ -279,6 +281,7 @@ async function rodaGoogle2(env) {
   const data = d0.data || {};
   let eventos = Array.isArray(data.eventos) ? data.eventos.map(e => ({ ...e })) : [];
   const sync = (await env.DESENRASCA.get('g:sync', 'json')) || {};
+  const sync0 = JSON.stringify(sync);
   const hoje = new Date().toISOString().slice(0, 10), de = somaD(hoje, -14), ate = somaD(hoje, 180);
   const r = { criadosG: 0, alteradosG: 0, apagadosG: 0, novosApp: 0, alteradosApp: 0, apagadosApp: 0, erros: [] };
   let mudouApp = false;
@@ -330,7 +333,7 @@ async function rodaGoogle2(env) {
       }
     } catch (e) { r.erros.push(cal + ': ' + (e && e.message ? e.message : e)); }
   }
-  await env.DESENRASCA.put('g:sync', JSON.stringify(sync));
+  if (JSON.stringify(sync) !== sync0) await env.DESENRASCA.put('g:sync', JSON.stringify(sync)); // só grava se algo mudou
   if (mudouApp) {
     const atual = (await env.DESENRASCA.get('dados', 'json')) || { ver: 0, data: null };
     if (atual.ver === d0.ver) await env.DESENRASCA.put('dados', JSON.stringify({ ver: atual.ver + 1, data: { ...(atual.data || {}), eventos } }));
@@ -436,7 +439,9 @@ export default {
           vistos: Array.isArray(b.vistos) ? b.vistos.slice(0, 20) : [],
           enviados: antigo.enviados || {}, anuncios: antigo.anuncios || [], ult: Date.now(),
         };
-        await env.DESENRASCA.put('dev:' + dev.id, JSON.stringify(dev));
+        /* Só grava se algo mudou de verdade (o horário "ult" sozinho não conta, a não ser que esteja velho: 3 h). */
+        const { ult: _u1, ...a1 } = antigo, { ult: _u2, ...a2 } = dev;
+        if (!antigo.ult || Date.now() - antigo.ult > 3 * 3600e3 || JSON.stringify(a1) !== JSON.stringify(a2)) await env.DESENRASCA.put('dev:' + dev.id, JSON.stringify(dev));
         return json({ ok: true });
       }
 
@@ -451,7 +456,7 @@ export default {
         if (Number(b.ver) !== atual.ver) return json(atual, 409);
         const novo = { ver: atual.ver + 1, data: b.data || {} };
         await env.DESENRASCA.put('dados', JSON.stringify(novo));
-        if (ctx && ctx.waitUntil) ctx.waitUntil(rodaGoogle(env, 20000).catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(rodaGoogle(env, 60000).catch(() => {}));
         return json({ ver: novo.ver });
       }
 
@@ -495,6 +500,6 @@ export default {
 
   async scheduled(evento, env, ctx) {
     ctx.waitUntil(rodaCron(env));
-    ctx.waitUntil(rodaGoogle(env).catch(() => {}));
+    ctx.waitUntil(rodaGoogle(env, 25 * 60e3).catch(() => {})); // o Cron confere o Google no máximo a cada ~30 min
   },
 };
