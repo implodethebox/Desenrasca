@@ -363,14 +363,14 @@ nav.tabs .casa:not(.on) span:last-child{color:var(--muted)}
 .cn.c-rua{background:var(--stone);color:var(--fg)}
 .cn.on{background:color-mix(in srgb,var(--sage) 30%,transparent);color:var(--fg)}
 
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:0;background:var(--terra-ink);color:var(--bg);box-shadow:0 8px 22px rgba(70,45,35,.26);display:grid;place-items:center;padding:0}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(136px + env(safe-area-inset-bottom,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:0;background:var(--terra-ink);color:var(--bg);box-shadow:0 8px 22px rgba(70,45,35,.26);display:grid;place-items:center;padding:0}
 .fab svg{width:26px;height:26px}
 .fab{background:var(--btn);color:var(--btn-fg);transition:opacity .18s,transform .18s}
 .fab.off{opacity:0;transform:scale(.6);pointer-events:none}
-.ast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-fg);box-shadow:0 8px 22px rgba(70,45,35,.26);display:grid;place-items:center;padding:0}
+.ast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:30;width:56px;height:56px;border-radius:50%;border:0;background:var(--btn);color:var(--btn-fg);box-shadow:0 8px 22px rgba(70,45,35,.26);display:grid;place-items:center;padding:0}
 .ast svg{width:26px;height:26px}
 .fabbg{position:fixed;inset:0;z-index:29;background:rgba(20,18,16,.38)}
-.fabmenu{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(138px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.fabmenu{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(206px + env(safe-area-inset-bottom,0px));z-index:31;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .fabit{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:inherit}
 .fabit .lb{background:var(--surface);color:var(--fg);padding:7px 13px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
 .fabit .bo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
@@ -1178,7 +1178,7 @@ function viewAnotar(){
    <textarea id="cap" rows="3" aria-label="O que você lembrou?" placeholder="${UI.assist?'Fale ou escreva o que precisa. ex.: vacina do cachorro sexta às 10h':'ex.: comprar antipulgas, ou talvez filmagem terça de manhã'}">${esc(D.texto)}</textarea>
    <div class="partial" id="partial" aria-live="polite"></div>
    <div class="cap-actions"><button type="button" class="mic" id="mic" aria-label="Falar para anotar"></button><span class="hint" id="capHint"></span>
-   <button class="btn ghost small" id="btnSug" type="button">Sugerir</button></div>
+   <button class="btn small" id="btnSug" type="button">Enviar</button></div>
    <div class="note" id="micNote" role="status" hidden></div>
   </div>
   ${ultBox()}
@@ -1188,7 +1188,8 @@ function viewAnotar(){
  const ta=$('#cap');let tm;
  const grow=()=>{ta.style.height='auto';ta.style.height=Math.max(96,ta.scrollHeight)+'px'};grow();
  ta.addEventListener('input',()=>{grow();ULT=null;D.texto=ta.value;clearTimeout(tm);tm=setTimeout(()=>{sugerir();renderSug();paintMic()},350)});
- $('#btnSug').onclick=()=>{D.texto=ta.value;sugerir(true);renderSug();if(!D.frente)ta.focus()};
+ /* Enviar: entende o texto e já guarda com o que foi sugerido (dá para ajustar antes, na sugestão que aparece enquanto escreve). */
+ $('#btnSug').onclick=()=>{D.texto=ta.value;if(D.texto.trim().length<3){ta.focus();return}if(!D.frente)sugerir(true);renderSug();const b=$('#salvar')||$('#salvarEv');if(b)b.click();else ta.focus()};
  $('#csX').onclick=fechaAnotar;$('#csBg').onclick=e=>{if(e.target.id==='csBg')fechaAnotar()};
 }
 function abreAnotar(){if(!D.texto)ULT=null;UI.assist=false;UI.anotando=true;viewAnotar();const t=$('#cap');if(t)t.focus()}
@@ -1216,7 +1217,7 @@ function fabVigia(){
  fabIO.observe(g);
 }
 $('#fab').innerHTML=RAIO;
-$('#ast').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+$('#ast').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>';
 $('#ast').onclick=()=>{if(fabAberto)fabMenu(false);abreAssistente()};
 $('#fab').onclick=()=>fabMenu(!fabAberto);
 $('#capSheet').addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();fechaAnotar();go(g.dataset.goto)}});
