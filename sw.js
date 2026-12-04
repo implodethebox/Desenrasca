@@ -4,7 +4,7 @@
    - Fontes e ícones: usa o guardado e atualiza em segundo plano.
    - Nunca mexe nos seus dados: eles ficam no aparelho (localStorage/IndexedDB), fora deste cache.
    Ao publicar uma versão nova, troque o número em VERSAO. */
-const VERSAO = 'desenrasca-v41';
+const VERSAO = 'desenrasca-v42';
 const FONTES = 'desenrasca-fontes';
 const BASE = ['./', 'index.html', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
