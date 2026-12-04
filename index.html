@@ -181,6 +181,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
 .li .tx{flex:1;min-width:0;font-size:15px}
+.li.pedido{opacity:.55}
 .li.done .tx{text-decoration:line-through;color:var(--muted)}
 .check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;flex:none;display:grid;place-items:center;padding:0}
 .li.done .check{background:var(--sage);border-color:var(--sage)}
@@ -877,7 +878,7 @@ app.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e
 function go(tab){UI.pos=null;try{ttsStop()}catch(e){}UI.refEdit=null;UI.refNova=false;try{if(DICT&&DICT.active())DICT.stop().catch(()=>{})}catch(e){}
  UI.recEdit=UI.recX=UI.adiar=null;
  /* Tempo livre abre sempre com tudo; só uma Frente clicada na Home entra já filtrada. */
- if(tab==='livre'&&!UI.keepF){UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.fUrg=false;UI.fRot=false}UI.keepF=false;
+ if(tab==='livre'&&!UI.keepF){UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.fUrg=false;UI.fRot=false;UI.verFut=false}UI.keepF=false;
  UI.tab=tab;UI.offset=0;saveUI();render();window.scrollTo({top:0})}
 
 const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
@@ -1394,11 +1395,12 @@ const diario=t=>t.rec&&((t.rec===1&&!t.rk&&!(t.rd&&t.rd.length))||(t.rd&&t.rd.le
 function emDias(t){const hj=hojeIso();if(!t.due||t.due<=hj)return'';const n=Math.round((fromIso(t.due)-fromIso(hj))/864e5);return n===1?'Amanhã':'Em '+n+' dias'}
 function feitaHa(t){if(!t.ultimo)return'';const n=Math.round((fromIso(hojeIso())-fromIso(t.ultimo))/864e5);return n<=0?'feita hoje':n===1?'feita ontem':'feita há '+n+' dias'}
 function filtradas(){
- return S.tarefas.filter(t=>!t.feito&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(!UI.fUrg||t.urgente)&&(!UI.fRot||t.rec)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
+ return S.tarefas.filter(t=>!t.feito&&(UI.verFut||!t.due||t.due<=hojeIso())&&(UI.fResp==='todos'||t.resp===UI.fResp||(['Eu','Marido'].includes(UI.fResp)&&t.resp==='Ambos'))&&(UI.fFrente==='todos'||t.frente===UI.fFrente)&&(!UI.fUrg||t.urgente)&&(!UI.fRot||t.rec)&&(UI.fLocal==='todos'||localDe(t)===UI.fLocal||localDe(t)==='qualquer'||(localDe(t)==='online'&&(UI.fLocal==='casa'||(UI.fLocal==='rua'&&t.urgente)))))
   .sort((a,b)=>grupoP(a)-grupoP(b)||quandoK(a).localeCompare(quandoK(b))||(a.urgente?0:1)-(b.urgente?0:1)||(a.due||hojeIso()).localeCompare(b.due||hojeIso())||a.criado-b.criado);
 }
 function vazioLivre(nTodas){
- const disp=S.tarefas.filter(t=>!t.feito).length;
+ const hj=hojeIso(),disp=S.tarefas.filter(t=>!t.feito&&(UI.verFut||!t.due||t.due<=hj)).length,nFut=S.tarefas.filter(t=>!t.feito&&t.due&&t.due>hj).length;
+ if(!disp&&nFut&&!UI.verFut)return`<div class="empty"><div class="big">Nada para agora.</div><div class="hint" style="margin-top:6px">O que tem data mais pra frente está guardado.</div></div>`;
  if(disp)return`<div class="empty"><div class="big">Nada com esses filtros.</div><button type="button" class="btn ghost" id="limpaF" style="margin-top:12px">Limpar filtros (${disp})</button></div>`;
  if(nTodas)return`<div class="empty"><div class="big">Nada para agora.</div><button type="button" class="btn ghost vtodas" style="margin-top:12px">Lista completa (${nTodas})</button></div>`;
  return`<div class="empty"><div class="big">Nada por aqui.</div></div>`}
@@ -1407,7 +1409,7 @@ function viewLivre(){
  const base=S.tarefas.filter(t=>!t.feito);
  const nUrg=base.filter(t=>t.urgente).length,nRotH=base.filter(t=>t.rec).length;
  const nRot=S.tarefas.filter(t=>t.rec&&!t.feito).length;
- const nAdi=S.tarefas.filter(t=>!t.rec&&!t.feito&&t.due&&t.due>hojeIso()).length;
+ const nFut=S.tarefas.filter(t=>!t.feito&&t.due&&t.due>hojeIso()).length;
  const nSec=(UI.fFrente!=='todos'?1:0)+(UI.fResp!=='todos'?1:0)+(UI.fLocal!=='todos'?1:0);
  const nComp=S.compras.filter(c=>!c.feito).length;
  const maisAberto=UI.fMais===true||(nSec>0&&UI.fMais!==false);
@@ -1425,6 +1427,7 @@ function viewLivre(){
   ${filtrando&&lista.length<base.length?`<div class="hint" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Mostrando ${lista.length} de ${base.length} por causa dos filtros.</span><button type="button" class="linkbtn" id="limpaF2">Mostrar tudo</button></div>`:''}
   ${UI.pos?posCard():''}
   <div class="stack" id="cards">${lista.length?lista.map(cardHtml).join(''):vazioLivre(0)}</div>
+  ${nFut?`<button type="button" class="btn ghost wide" id="verFut" aria-pressed="${!!UI.verFut}">${UI.verFut?'Esconder o que tem data mais pra frente':`Ver o que tem data mais pra frente <span class="hint">(${nFut})</span>`}</button>`:''}
   ${nRot?`<button type="button" class="btn ghost wide" id="rotinas">${I.loop.replace('<svg','<svg width="16" height="16"')}Todas as rotinas <span class="hint">(${nRot})</span></button>`:''}
   ${nComp?`<button type="button" class="btn ghost wide" id="vComp">Há ${nComp} ${nComp===1?'item':'itens'} para comprar</button>`:''}
   ${bannerGh()}
@@ -1461,6 +1464,7 @@ function viewLivre(){
  app.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>{
   const t=S.tarefas.find(x=>x.id===b.dataset.skip);b.closest('.task').classList.add('leaving');
   setTimeout(()=>{UI.pos=null;const old=t.criado;t.criado=Date.now();save();viewLivre();toast('Foi para o fim da fila',()=>{t.criado=old;save();viewLivre()})},220)});
+ const vf=$('#verFut');if(vf)vf.onclick=()=>{UI.verFut=!UI.verFut;UI.offset=0;viewLivre()};
  const rb=$('#rotinas');if(rb)rb.onclick=abreRotinas;
  const ab=$('#adiadas');if(ab)ab.onclick=abreAdiadas;
 }
@@ -1723,8 +1727,10 @@ function viewCompras(){
   const fc=UI.comprasCanal||'todos',fg=UI.comprasGrupo||'todas',ag=!!UI.comprasAgrupa,ad=UI.addGrupo||'comida';
   const gNome=g=>(GRUPOS.find(x=>x[0]===g)||['','Casa e cozinha'])[1];
   const pass=i=>(fc==='todos'||(fc==='app'?canalDe(i)==='app':canalDe(i)==='rua'))&&(fg==='todas'||i.grupo===fg);
-  const linha=i=>`<div class="li ${i.feito?'done':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${linkTxt(i.texto)}<span class="canal"><button type="button" class="cn" data-cg="${i.id}" aria-label="Trocar categoria">${esc(gNome(i.grupo))}</button>${i.feito?'':`<button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}`}</span></span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
-  const ordena=l=>[...l.filter(i=>!i.feito),...l.filter(i=>i.feito)];
+  const linha=i=>`<div class="li ${i.feito?'done':''}${i.pedido&&!i.feito?' pedido':''}"><button type="button" class="check" data-ck="${i.id}" aria-label="Marcar ${esc(i.texto)}"></button><span class="tx">${linkTxt(i.texto)}<span class="canal"><button type="button" class="cn" data-cg="${i.id}" aria-label="Trocar categoria">${esc(gNome(i.grupo))}</button>${i.feito?'':`<button type="button" class="cn c-${canalDe(i)}" data-cn="${i.id}" aria-label="Trocar entre app e rua">${canalDe(i)==='app'?'App'+(i.app?' · '+esc(i.app):''):'Na rua'}</button>${canalDe(i)==='app'?`<button type="button" class="cn ${i.pedido?'on':''}" data-pd="${i.id}">${i.pedido?'Pedido feito':'Já pedi'}</button>`:''}`}</span></span><button type="button" class="x" data-rm="${i.id}" aria-label="Remover">×</button></div>`;
+  const ped=i=>i.pedido&&!i.feito;
+  const ordena=l=>[...l.filter(i=>!i.feito&&!ped(i)),...l.filter(ped),...l.filter(i=>i.feito)];
+  const nPedidos=S.compras.filter(ped).length;
   const bloco=its=>{const l=ordena(its);if(!l.length)return'';
    if(!ag)return`<div class="list">${l.map(linha).join('')}</div>`;
    return GRUPOS.map(([g,n])=>{const x=l.filter(i=>i.grupo===g);return x.length?`<div class="gtit" style="margin:10px 0 0">${n}</div><div class="list">${x.map(linha).join('')}</div>`:''}).join('')};
@@ -1738,6 +1744,7 @@ function viewCompras(){
   <div class="fl" style="flex-wrap:wrap;overflow:visible"><button type="button" class="chip ${fc==='todos'?'on':''}" data-cc="todos">Tudo</button><button type="button" class="chip ${fc==='app'?'on':''}" data-cc="app">Pelo app</button><button type="button" class="chip ${fc==='rua'?'on':''}" data-cc="rua">Na rua</button><button type="button" class="chip mf" id="cCat" aria-expanded="${catAberto}">${catAberto?'Menos':'Categoria'}</button><button type="button" class="chip mf ${ag?'on':''}" id="cAgr" aria-pressed="${ag}">Agrupar</button></div>
   ${catAberto?`<div class="fl" style="flex-wrap:wrap;overflow:visible"><button type="button" class="chip ${fg==='todas'?'on':''}" data-cf="todas">Todas</button>${GRUPOS.map(([g,n])=>`<button type="button" class="chip ${fg===g?'on':''}" data-cf="${g}">${n}</button>`).join('')}</div>`:''}
   ${vazio?`<div class="empty"><div class="big">Nada faltando.</div>${fc==='rua'?'Nada para a rua.':''}</div>`:`<div class="card" style="padding-block:6px">${bloco(principal)}${outros.length?`<div class="eyebrow" style="margin:12px 0 0">Se estiver na rua, dá para adiantar</div>${bloco(outros)}`:''}</div>`}
+  ${nPedidos?`<button type="button" class="btn ghost wide" id="chegou">Chegou: tirar ${nPedidos===1?'o pedido feito':'os '+nPedidos+' pedidos feitos'}</button>`:''}
   ${comprados?`<button type="button" class="btn ghost wide" id="limpa">Tirar os ${comprados} já comprados</button>`:''}</div>`;
   body.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{UI.comprasCanal=b.dataset.cc;saveUI();viewCompras()});
   body.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{UI.comprasGrupo=b.dataset.cf;saveUI();viewCompras()});
@@ -1751,6 +1758,7 @@ function viewCompras(){
   body.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const i=S.compras.find(x=>x.id===b.dataset.ck);i.feito=!i.feito;save();viewCompras()});
   body.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const idx=S.compras.findIndex(x=>x.id===b.dataset.rm);const [it]=S.compras.splice(idx,1);save();viewCompras();toast('Item removido',()=>{S.compras.splice(idx,0,it);save();viewCompras()})});
   $('#addUm').onsubmit=e=>{e.preventDefault();const v=$('#addTx').value.trim();if(!v)return;const rua=!!UI.addRua;S.compras.push({id:uid(),texto:v.charAt(0).toUpperCase()+v.slice(1),grupo:ad,feito:false,canal:rua?'rua':'app',app:rua?'':sugApp(v)});save();viewCompras();$('#addTx').focus()};
+  const ch=$('#chegou');if(ch)ch.onclick=()=>{const old=S.compras;S.compras=S.compras.filter(i=>!ped(i));save();viewCompras();toast('Pedido chegou. Itens tirados da lista',()=>{S.compras=old;save();viewCompras()})};
   const l=$('#limpa');if(l)l.onclick=()=>{const old=S.compras;S.compras=S.compras.filter(i=>!i.feito);save();viewCompras();toast('Lista limpa',()=>{S.compras=old;save();viewCompras()})};
  }else{
   const grid=(k)=>`<div class="menu">${DIAS.map(d=>`<div class="day"><span class="d">${d}</span><input id="m-${k}-${d}" data-m="${k}" data-d="${d}" value="${esc(S.cardapio[k][d])}" placeholder="—"></div>`).join('')}</div>`;
