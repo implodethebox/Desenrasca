@@ -553,7 +553,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{ag
 let UI={tab:'home',anotando:false,homeEdit:false,notifOpen:false,notifMsg:'',fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos',comprasCanal:'todos',refCat:'todas',refQ:'',refEdit:null,refNova:false,offset:0,compras:'lista',equipe:'faxineira',calsOn:{pessoal:true,trabalho:true,casal:true,dele:true,trabalhop:true},agOff:0};
 try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'.ui'))||{})}catch(e){}
 if(UI.calsOn&&UI.calsOn.trabalhop===undefined)UI.calsOn.trabalhop=true;
-if(UI.tab==='captura')UI.tab='home';UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
+if(UI.tab==='captura')UI.tab='home';UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.anotando=false;UI.notifMsg='';UI.homeEdit=false;UI.ajustes=false;UI.limpar=false;
 if(UI.fFrente==='trabalho')UI.fFrente='todos';
 UI.offset=0;UI.evOpen=null;UI.novoEv=null;UI.recEdit=null;UI.recX=null;UI.adiar=null;UI.novoGh=null;UI.ghOpen=null;UI.pos=null;
 function saveUI(){try{const {evOpen,novoEv,recEdit,recX,adiar,novoGh,ghOpen,pos,refEdit,refNova,refQ,anotando,assist,notifMsg,homeEdit,ajustes,limpar,refOpen,notaAb,foco,convTxt,dsMais,...rest}=UI;localStorage.setItem(KEY+'.ui',JSON.stringify(rest))}catch(e){}}
@@ -857,7 +857,10 @@ function abreMais(){
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;go(b.dataset.tab)});
 app.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e.preventDefault();go(g.dataset.goto)}const s=e.target.closest('[data-share]');if(s)abreShare()});
 function go(tab){UI.pos=null;try{ttsStop()}catch(e){}UI.refEdit=null;UI.refNova=false;try{if(DICT&&DICT.active())DICT.stop().catch(()=>{})}catch(e){}
- UI.recEdit=UI.recX=UI.adiar=null;UI.tab=tab;UI.offset=0;saveUI();render();window.scrollTo({top:0})}
+ UI.recEdit=UI.recX=UI.adiar=null;
+ /* Tempo livre abre sempre com tudo; só uma Frente clicada na Home entra já filtrada. */
+ if(tab==='livre'&&!UI.keepF){UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null}UI.keepF=false;
+ UI.tab=tab;UI.offset=0;saveUI();render();window.scrollTo({top:0})}
 
 const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
 const hojeTxt=hoje.charAt(0).toUpperCase()+hoje.slice(1);
@@ -1397,6 +1400,7 @@ function viewLivre(){
    <div class="fl"><span class="lbl">Frente</span>${chips('fFrente',[['todos','Todas'],...FRENTES.map(f=>[f.id,f.nome,dot(f.id)])])}</div>`:''}
   </div>
   ${UI.foco&&UI.fFrente==='todos'&&F(UI.foco)?`<div class="hint" style="display:flex;gap:10px;align-items:center">${dot(UI.foco)}<span>Em foco: ${esc(F(UI.foco).nome)}</span><button type="button" class="linkbtn" id="sdFoco">Sair do foco</button></div>`:''}
+  ${(UI.fFrente!=='todos'||UI.fResp!=='todos'||UI.fLocal!=='todos')&&lista.length<S.tarefas.filter(t=>(!t.rec||!t.due||t.due<=hojeIso())&&visivel(t)).length?`<div class="hint" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Mostrando ${lista.length} de ${S.tarefas.filter(t=>(!t.rec||!t.due||t.due<=hojeIso())&&visivel(t)).length} por causa dos filtros.</span><button type="button" class="linkbtn" id="limpaF2">Mostrar tudo</button></div>`:''}
   ${UI.pos?posCard():''}
   <div class="stack" id="cards">${mostra.length?mostra.map(cardHtml).join(''):vazioLivre(nTodas)}</div>
   ${lista.length>3?`<button type="button" class="btn ghost wide" id="mais">Mais 3</button>`:''}
@@ -1412,6 +1416,7 @@ function viewLivre(){
  app.querySelectorAll('.vtodas').forEach(b=>b.onclick=abreTodas);
  const sf=$('#sdFoco');if(sf)sf.onclick=()=>{UI.foco=null;UI.offset=0;viewLivre()};
  const lf=$('#limpaF');if(lf)lf.onclick=()=>{UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.offset=0;saveUI();viewLivre()};
+ const lf2=$('#limpaF2');if(lf2)lf2.onclick=()=>{UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.offset=0;saveUI();viewLivre()};
  const vc=$('#vComp');if(vc)vc.onclick=()=>go('compras');
  app.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{const k=b.dataset.nota;UI.notaAb=UI.notaAb||{};UI.notaAb[k]=!UI.notaAb[k];viewLivre()});
  app.querySelectorAll('[data-adiar]').forEach(b=>b.onclick=()=>{UI.adiar=UI.adiar===b.dataset.adiar?null:b.dataset.adiar;viewLivre()});
@@ -2271,7 +2276,7 @@ function viewHome(){
  const urg=S.tarefas.filter(t=>t.urgente&&visivel(t));
  const prox=proxItens();
  const sv={fTempo:UI.fTempo,fResp:UI.fResp,fFrente:UI.fFrente,fLocal:UI.fLocal};Object.assign(UI,{fTempo:'todos',fResp:'todos',fFrente:'todos',fLocal:'todos'});
- const livre=filtradas().filter(t=>!t.urgente).slice(0,3);Object.assign(UI,sv);
+ const livre=filtradas().slice(0,3);Object.assign(UI,sv);
  const rot=rotinasHoje();
  const pend=S.tarefas.filter(visivel);
  const recentes=[...pend].filter(t=>!t.rec).sort((a,b)=>b.criado-a.criado).slice(0,3);
@@ -2286,7 +2291,7 @@ function viewHome(){
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
   livre:`<div class="hc tone t-livre"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
-   ${livre.length?`<div class="hl">${livre.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada esperando. Aproveite.</p>'}
+   ${livre.length?`<div class="hl">${livre.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span>${t.urgente?'<span class="urg">Urgente</span>':''}</div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada esperando. Aproveite.</p>'}
    <button type="button" class="btn small" data-goto="livre" style="align-self:flex-start">Abrir Tempo livre</button>
   </div>`,
   cola:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Cola rápida</span></div>
@@ -2300,7 +2305,7 @@ function viewHome(){
    ${emBreve.length?`<div class="eyebrow" style="margin-top:8px">Rotinas chegando</div><div class="hl">${emBreve.map(t=>{const n=Math.round((fromIso(t.due)-fromIso(hojeIso()))/864e5);return`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="w">${n<=0?'hoje':n===1?'amanhã':'em '+n+' dias'}</span></div>`}).join('')}</div><button type="button" class="linkbtn" id="hrot" style="align-self:flex-start">Ver todas as rotinas</button>`:''}
   </div>`,
   frentes:`<div class="stack"><div class="eyebrow">Frentes</div>
-   <div class="fronts">${FRENTES.map(f=>{const n=pend.filter(t=>t.frente===f.id).length;return`<button type="button" class="front" data-front="${f.id}">${dot(f.id)}<span class="nm">${f.nome}</span><span class="n">${n}</span></button>`}).join('')}</div></div>`,
+   <div class="fronts">${FRENTES.map(f=>{const n=pend.filter(t=>t.frente===f.id&&(!t.rec||!t.due||t.due<=hojeIso())).length;return`<button type="button" class="front" data-front="${f.id}">${dot(f.id)}<span class="nm">${f.nome}</span><span class="n">${n}</span></button>`}).join('')}</div></div>`,
   recentes:recentes.length?`<div class="stack"><div class="eyebrow">Últimas anotações</div><div class="card recent" style="padding-block:8px">${recentes.map(t=>`<div class="it" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${dot(t.frente)}<span>${esc(t.texto)}</span></div>`).join('')}</div></div>`:''
  };
  const visiveis=HOME.ordem.filter(id=>!HOME.off[id]);
@@ -2332,7 +2337,7 @@ function viewHome(){
  }
  const hr=$('#hrot');if(hr)hr.onclick=abreRotinas;
  app.querySelectorAll('[data-hcola]').forEach(b=>b.onclick=()=>{const r=S.refs.find(x=>x.id===b.dataset.hcola);UI.refCat=r?r.cat:'todas';UI.refQ='';go('cola')});
- app.querySelectorAll('[data-front]').forEach(b=>b.onclick=()=>{UI.fFrente=b.dataset.front;UI.fTempo='todos';UI.fResp='todos';UI.fLocal='todos';go('livre')});
+ app.querySelectorAll('[data-front]').forEach(b=>b.onclick=()=>{UI.fFrente=b.dataset.front;UI.fTempo='todos';UI.fResp='todos';UI.fLocal='todos';UI.keepF=true;go('livre')});
  app.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=()=>editaTarefa(b.dataset.edit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editaTarefa(b.dataset.edit)}}});
  bindNotif();
 }
