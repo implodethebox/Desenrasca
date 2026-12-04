@@ -152,7 +152,10 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .p-mariana{--tone:var(--p-mariana);--pk:#1f6b64}.p-pedro{--tone:var(--p-pedro);--pk:#9a3a2c}.p-ambos{--tone:var(--p-ambos);--pk:#8a4f1e}
 .task.tone{gap:8px;padding:12px 14px 12px 16px;border-radius:18px;box-shadow:var(--shadow)}
 .task.tone .t{font-size:20px;line-height:1.25;padding-right:40px}
-.task.tone .acts .btn{min-height:36px;height:36px;padding:0 14px;font-size:15px;flex:1}
+.task.tone .acts .btn{min-height:36px;height:36px;padding:0 14px;font-size:15px;flex:1;background:color-mix(in srgb,var(--tone) 82%,#fff);color:var(--pk);border:1.5px solid var(--pk);font-weight:600}
+.task.tone .acts .btn.relo{flex:0 0 44px;width:44px;padding:0;display:grid;place-items:center}
+.task.tone .acts .btn.relo svg{width:18px;height:18px}
+.task.tone .adiar{background:color-mix(in srgb,var(--tone) 70%,#fff);color:var(--fg)}
 .task .quem{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pk)}
 .task .edb{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;padding:0}
 .task .edb svg{width:17px;height:17px}
@@ -1524,6 +1527,7 @@ function delTarefa(id,depois){
 const IRELOGIO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const pessoa=r=>r==='Eu'?'p-mariana':r==='Marido'?'p-pedro':'p-ambos';
 const quemTxt=r=>r==='Ambos'?'Mariana ou Pedro':RN(r)||'Mariana ou Pedro';
+const I_RELO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const I_EDITA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
 function cardHtml(t){
  const f=F(t.frente);
@@ -1535,7 +1539,8 @@ function cardHtml(t){
     <div class="bds">${badges}</div>
     <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${linkTxt(t.texto)}</h3>${notabox}
     ${ab?`<div class="qa"><button type="button" class="linkbtn" data-dpt="${t.id}">Data e repetição</button><button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>`:''}
-    <div class="acts"><button type="button" class="btn" data-done="${t.id}">Feito</button></div>
+    <div class="acts"><button type="button" class="btn feito" data-done="${t.id}">Feito</button><button type="button" class="btn relo" data-adiar="${t.id}" aria-expanded="${UI.adiar===t.id}" aria-label="Adiar">${I_RELO}</button></div>
+    ${UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:''}
    </article>`;
 }
 function abreTodas(){
