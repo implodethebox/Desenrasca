@@ -12,3 +12,10 @@
 ## Lista e Tempo livre (v43)
 - Compras: itens com "Já pedi/Pedido feito" ficam esmaecidos e descem para depois do que falta; botão "Chegou: tirar os pedidos feitos" limpa todos de uma vez, com Desfazer.
 - Tempo livre (e "Tempo livre agora" da Home): só aparece o que não tem data ou é de hoje/atrasado (inclui rotinas do dia). O que tem data futura fica escondido atrás de "Ver o que tem data mais pra frente (N)".
+
+## Tempo livre: urgentes em cima, tocar para mudar, legenda filtra (2026-12-04)
+- Urgentes sempre no topo do Tempo livre (e da Home), com contorno terra e uma linha separando do resto.
+- Tocar no nome do cartão troca de quem é (Mariana / Pedro / Mariana ou Pedro / Equipe); tocar na frente troca a frente; tocar em "Urgente" tira a urgência; tocar na data/rotina abre Data e repetição. Tudo com Desfazer.
+- A legenda (Mariana / Pedro / Qualquer um) é o filtro de pessoa: tocar num nome mostra as dele primeiro e, no mesmo scroll, as de "Mariana ou Pedro". Tocar de novo limpa. "Quem" saiu de Filtros.
+- Se o aparelho nunca escolheu quem é, o Tempo livre pergunta uma vez ("Quem usa este aparelho?"). Antes, sem escolha, assumia Mariana.
+- Anotar/Assistente: a folha tem altura fixa e guarda o scroll, para não pular quando aparecem as sugestões.
