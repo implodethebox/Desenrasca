@@ -394,8 +394,9 @@ nav.tabs .casa:not(.on) span:last-child{color:var(--muted)}
 .fabit .lb{background:var(--surface);color:var(--fg);padding:7px 13px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
 .fabit .bo{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .fabit .bo svg{width:22px;height:22px}
-.cs-bg{position:fixed;inset:0;z-index:45;background:rgba(30,28,25,.35);display:flex;align-items:flex-end;justify-content:center}
-.cs{background:var(--bg);width:100%;max-width:560px;max-height:93vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+.cs-bg{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%);overscroll-behavior:contain;z-index:45;background:rgba(30,28,25,.35);display:flex;align-items:flex-end;justify-content:center}
+.cs{background:var(--bg);width:100%;max-width:560px;max-height:93%;overflow-y:auto;overscroll-behavior:contain;border-radius:26px 26px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
+.cs .capture{position:sticky;top:0;z-index:2}
 .cs .sh-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .hc{background:var(--surface);border-radius:22px;padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
 /* Cores por secção: tons lavados sempre sobre branco (opacos), com texto escuro, nos dois modos. */
@@ -455,7 +456,7 @@ const RESP=['Eu','Marido','Ambos','Equipe'];
 let ME='Eu';try{if(localStorage.getItem('feiticeira.v1.eu')==='Marido')ME='Marido'}catch(e){}
 const setME=v=>{ME=v;try{localStorage.setItem('feiticeira.v1.eu',v)}catch(e){}};
 const REOUTRO=()=>ME==='Eu'?/\b(marido|ele|dele|pedro|pro marido|pra ele)\b/:/\b(mariana|ela|dela|esposa|pra ela|pra mariana)\b/;
-const RN=r=>({Eu:'Mariana',Marido:'Pedro'}[r]||r||'');
+const RN=r=>({Eu:'Mariana',Marido:'Pedro',Ambos:'Qualquer um'}[r]||r||'');
 const TEMPOS=[{id:'curto',nome:'5–10 min'},{id:'medio',nome:'30–45 min'},{id:'rua',nome:'Na rua'}];
 const CALS=[
  {id:'casal',nome:'Agenda do casal',sub:'Casa, bebê, pets, vacinas',c:'sage'},
@@ -620,7 +621,7 @@ function sugResp(t,frente){
  if(/\b(nos dois|juntos|a gente|nos)\b/.test(n))return'Ambos';
  if(/\b(pedir pra|pedir para|pedir pro|cozinheira|faxineira|baba|jardineiro)\b/.test(n)&&!/\b(combinar|mostrar|explicar|ensinar)\b/.test(n))return'Equipe';
  if(/\b(eu|minha|meu|me)\b/.test(n))return ME;
- return{bebe:'Ambos',pets:'Ambos',casa:'Marido',chacara:'Marido',comida:'Eu',cozinheira:'Eu',faxineira:'Eu',baba:'Eu'}[frente];
+ return'Ambos'; /* sem atribuição: fica livre para quem for fazer */
 }
 function sugTempo(t){
  const n=norm(t);
@@ -1133,12 +1134,13 @@ function lerTempo(texto){
 }
 function limpaTitulo(texto){
  let t=texto;
- const pats=[RX_INC,/\b(tenho|temos|vou ter|vamos ter|vai ter)\b/,/\b(pela |de |a )?(manha|tarde|noite)\b/,/\bdepois de amanha\b/,/\bamanha\b/,/\bhoje\b/,/\b(semana que vem|proxima semana)\b/,
+ const pats=[/\b(?:por favor\s+|pode\s+|me\s+)?(?:coloc\w+|poe|pon\w+|bota\w*|marc\w+|agend\w+|anot\w+|adicion\w+|inclu\w+|salv\w+|cri\w+|lanc\w+)\s+(?:isso\s+|ai\s+|la\s+|tambem\s+|ja\s+)*(?:na|no|em|pra|para)\s+(?:a\s+)?(?:minha\s+|nossa\s+)?agenda(?:\s+d[aeo]s?\s+(?:casal|mariana|pedro|marido|trabalho))?\b/,/\b(?:por favor\s+|pode\s+)?agend\w+\s+(?:isso|ai|la)\b/,/\b(?:na|no|em|pra|para)\s+(?:a\s+)?(?:minha\s+|nossa\s+)?agenda(?:\s+d[aeo]s?\s+(?:casal|mariana|pedro|marido|trabalho))?\b/,/\b(?:por favor|pf|pfv)\b/,
+  RX_INC,/\b(tenho|temos|vou ter|vamos ter|vai ter)\b/,/\b(pela |de |a )?(manha|tarde|noite)\b/,/\bdepois de amanha\b/,/\bamanha\b/,/\bhoje\b/,/\b(semana que vem|proxima semana)\b/,
   new RegExp('(?:\\b(?:na|no|nas|nos|em)\\s+)?\\b(?:'+WD+')(?:-feira)?\\b'),/\b(?:dia )?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/,/\bdia \d{1,2}\b/,
   /(?:\b(?:as|pelas|umas)\s+)?\b\d{1,2}(?:h\d{0,2}|:\d{2})(?!\d)/,/\b(?:as|pelas|umas)\s+\d{1,2}\b(?!\s*(?:\/|dias|min))(?:\s+e\s+meia)?/,
   new RegExp('\\b(?:as|pelas|umas|a)\\s+(?:'+NUMH+')\\b(?:\\s+e\\s+meia)?'),/\b(?:ao\s+|ate\s+o\s+)?meio[\s-]dia(?:\s+e\s+meia)?\b/,/\b(?:a\s+)?meia[\s-]noite\b/,/\b(?:da|de)\s+(?:manha|tarde|noite)\b/];
  for(let k=0;k<40;k++){let hit=false;const n=norm(t);for(const re of pats){const m=n.match(re);if(m&&m[0].length){t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);hit=true;break}}if(!hit)break}
- t=t.replace(/[,;]+/g,' ').replace(/\s+/g,' ').trim();
+ t=t.replace(/[,;:]+/g,' ').replace(/\s+/g,' ').replace(/^[\s.\-–]+|[\s.\-–]+$/g,'').trim();
  t=tiraSujeito(t);
  for(let k=0;k<4;k++)t=t.replace(/^(e|na|no|em|as|a|o|de|que|para|pra)\s+/i,'').replace(/\s+(e|na|no|em|as|a|de|da|que|para|pra)$/i,'');
  t=tiraSujeito(t);
@@ -1164,8 +1166,10 @@ function agendaSug(t,prod){
  if(/\b(terapia|pilates|academia|amiga|cabelo|manicure|ginecolog\w*|psic\w*|dentista)\b/.test(n)&&!/\b(bebe|pets?|cachorr\w*|gat\w*)\b/.test(n))return'pessoal';
  return'casal';
 }
+const CMD_AG=/\b(?:(?:coloc\w+|poe|pon\w+|bota\w*|marc\w+|agend\w+|anot\w+|adicion\w+|inclu\w+|salv\w+|cri\w+|lanc\w+)\s+(?:isso\s+|ai\s+|la\s+|tambem\s+|ja\s+)*(?:na|no|em|pra|para)\s+(?:a\s+)?(?:minha\s+|nossa\s+)?agenda(?:\s+d[aeo]s?\s+(?:casal|mariana|pedro|marido|trabalho))?\b|agend\w+\s+(?:isso|ai|la)\b)/;
 function sugTipo(t,tp,prod){
  const n=norm(t);
+ if(CMD_AG.test(n)&&!prod){const ap=tp.incerto||(tp.periodo&&!tp.hora)||(tp.semana&&!tp.datas.length);return ap?'fantasma':'compromisso'}
  const aprox=tp.incerto||(tp.periodo&&!tp.hora)||(tp.semana&&!tp.datas.length);
  if(prod){if(!tp.achou)return'fantasma';return aprox?'fantasma':'compromisso'}
  if(!tp.achou)return'tarefa';
@@ -1215,6 +1219,7 @@ function sugerir(force){
 }
 function viewAnotar(){
  const el=$('#capSheet');
+ const eraFoco=document.activeElement&&document.activeElement.id==='cap',selI=eraFoco?document.activeElement.selectionStart:0,selF=eraFoco?document.activeElement.selectionEnd:0,scAnt=(el.querySelector('.cs')||{}).scrollTop||0;
  el.innerHTML=`<div class="cs-bg" id="csBg"><div class="cs" role="dialog" aria-modal="true" aria-labelledby="csT">
   <div class="sh-head"><h2 id="csT" style="margin:0">${UI.assist?'Assistente':'Anotar rápido'}</h2><button type="button" class="x" id="csX" aria-label="Fechar">×</button></div>
   <div class="card capture">
@@ -1234,8 +1239,20 @@ function viewAnotar(){
  /* Enviar: entende o texto e já guarda com o que foi sugerido (dá para ajustar antes, na sugestão que aparece enquanto escreve). */
  $('#btnSug').onclick=()=>{D.texto=ta.value;if(D.texto.trim().length<3){ta.focus();return}if(!D.frente)sugerir(true);renderSug();const b=$('#salvar')||$('#salvarEv');if(b)b.click();else ta.focus()};
  $('#csX').onclick=fechaAnotar;$('#csBg').onclick=e=>{if(e.target.id==='csBg')fechaAnotar()};
+ /* Caixa sempre visível: acompanha a área realmente visível (teclado do iPhone) e não deixa a página rolar por baixo. */
+ ajustaVV();
+ if(eraFoco){ta.focus({preventScroll:true});try{ta.setSelectionRange(selI,selF)}catch(e){}}
+ const cs=el.querySelector('.cs');if(cs&&scAnt)cs.scrollTop=scAnt;
 }
-function abreAnotar(){if(!D.texto)ULT=null;UI.assist=false;UI.anotando=true;viewAnotar();const t=$('#cap');if(t)t.focus()}
+function ajustaVV(){
+ const bg=document.querySelector('#capSheet .cs-bg');if(!bg)return;
+ const v=window.visualViewport;
+ if(v){bg.style.setProperty('--vt',v.offsetTop+'px');bg.style.setProperty('--vh',v.height+'px')}
+ if(window.scrollY)window.scrollTo(0,0);
+}
+if(window.visualViewport){['resize','scroll'].forEach(ev=>window.visualViewport.addEventListener(ev,()=>{if(UI.anotando)ajustaVV()}));}
+document.addEventListener('focusin',e=>{if(UI.anotando&&e.target.id==='cap')setTimeout(ajustaVV,50)});
+function abreAnotar(){if(!D.texto)ULT=null;UI.assist=false;UI.anotando=true;viewAnotar();const t=$('#cap');if(t)t.focus({preventScroll:true});ajustaVV()}
 /* Assistente: bolinha fixa à esquerda. Abre o mesmo fluxo da Nota rápida, já ouvindo. */
 function abreAssistente(){if(!D.texto)ULT=null;UI.assist=true;UI.anotando=true;viewAnotar();if(MIC.state==='idle')toggleMic();fabVigia()}
 function fechaAnotar(){try{if(DICT&&DICT.active())DICT.stop().catch(()=>{})}catch(e){}UI.anotando=false;$('#capSheet').innerHTML=''}
