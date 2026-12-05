@@ -162,6 +162,7 @@ h2{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;
 .task.tone{position:relative}
 .task.tone .qa{justify-content:flex-start;gap:16px;padding:2px 0}
 .task.tone .qa .linkbtn{color:var(--fg)}
+.task.tone .qa{align-items:center}.qurg{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:var(--fg);min-height:36px;cursor:pointer}.qurg input{width:20px;height:20px;accent-color:var(--pk);margin:0}
 .legq{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center;margin-inline:-6px}
 .legq button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid transparent;background:none;color:inherit;font:inherit;cursor:pointer}
 .legq button.on{border-color:var(--pk);color:var(--fg);font-weight:600}
@@ -412,6 +413,7 @@ nav.tabs .casa:not(.on) span:last-child{color:var(--muted)}
 /* Cores por secção: tons lavados sempre sobre branco (opacos), com texto escuro, nos dois modos. */
 :root{--t-livre:#dce6d4;--t-agenda:#fbf9f5;--t-nota:#f3e7c2;--t-compras:#f6d5b3;--t-alerta:#f2cdc6;--t-equipe:#e3dcef;--t-agenda-ink:#2c4a6b}
 .tone{background:var(--tone)!important;color:var(--fg);--fg:#34332f;--muted:#6b665d;--line:rgba(52,51,47,.13);--stone:rgba(52,51,47,.09);--surface:rgba(255,255,255,.5);--btn:#34332f;--btn-fg:#fbf9f5;--mist-ink:#3e5365;--terra-ink:#8a4f3a;--sage-ink:#4c5c46}
+.hgo{cursor:pointer}.hgo .hh{display:flex;justify-content:space-between;align-items:center}.hgo-seta{font-size:26px;line-height:1;opacity:.6}.hgo:active{transform:scale(.99)}
 .t-livre{--tone:var(--t-livre)}.t-nota{--tone:var(--t-nota)}.t-agenda{--tone:var(--t-agenda);--tone-ink:var(--t-agenda-ink)}
 .tone.t-agenda{--fg:var(--t-agenda-ink);--muted:#5a718a;--mist-ink:var(--t-agenda-ink);--line:rgba(44,74,107,.15)}.t-compras{--tone:var(--t-compras)}.t-alerta{--tone:var(--t-alerta)}.t-equipe{--tone:var(--t-equipe)}
 .atalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -889,7 +891,7 @@ app.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){e
 function go(tab){UI.pos=null;try{ttsStop()}catch(e){}UI.refEdit=null;UI.refNova=false;try{if(DICT&&DICT.active())DICT.stop().catch(()=>{})}catch(e){}
  UI.recEdit=UI.recX=UI.adiar=null;
  /* Tempo livre abre sempre com tudo; só uma Frente clicada na Home entra já filtrada. */
- if(tab==='livre'&&!UI.keepF){UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.fUrg=false;UI.fRot=false;UI.verFut=false}UI.keepF=false;
+ if(tab==='agendas'&&!UI.novoEv&&!UI.novoGh)UI.agOff=0;if(tab==='livre'&&!UI.keepF){UI.fResp='todos';UI.fFrente='todos';UI.fLocal='todos';UI.foco=null;UI.fUrg=false;UI.fRot=false;UI.verFut=false}UI.keepF=false;
  UI.tab=tab;UI.offset=0;saveUI();render();window.scrollTo({top:0})}
 
 const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
@@ -1475,6 +1477,7 @@ function viewLivre(){
   if(k==='resp')t.resp=v;else if(k==='frente')t.frente=v;else if(k==='urg')t.urgente=v==='1';UI.qp=null;save();viewLivre();
   toast(k==='resp'?'Agora é de '+quemTxt(t.resp):k==='frente'?'Movida para '+F(t.frente).nome:t.urgente?'Marcada como urgente':'Sem urgência',()=>{Object.assign(t,old);save();viewLivre()})});
  $('#fRot').onclick=()=>{UI.fRot=!UI.fRot;if(UI.fRot)UI.fUrg=false;viewLivre()};
+ app.querySelectorAll('[data-qurg]').forEach(c=>c.onchange=()=>{const t=S.tarefas.find(x=>x.id===c.dataset.qurg);if(!t)return;t.urgente=c.checked;save();viewLivre();toast(t.urgente?'Marcada como urgente':'Sem urgência',()=>{t.urgente=!t.urgente;save();viewLivre()})});
  app.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{UI.qaAb=UI.qaAb===b.dataset.qa?null:b.dataset.qa;UI.qp=null;viewLivre()});
  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{UI[b.dataset.f]=b.dataset.v;if(b.dataset.f==='fFrente')UI.foco=b.dataset.v==='todos'?null:b.dataset.v;UI.offset=0;UI.pos=null;saveUI();viewLivre()});
  const fm=$('#fmais');if(fm)fm.onclick=()=>{UI.fMais=!maisAberto;saveUI();viewLivre()};
@@ -1587,7 +1590,7 @@ function cardHtml(t){
     <div class="bds">${badges}</div>
     ${picker?`<div class="qpick">${picker}</div>`:''}
     <h3 class="t" data-edit="${t.id}" role="button" tabindex="0" style="cursor:pointer">${linkTxt(t.texto)}</h3>${notabox}
-    ${ab?`<div class="qa"><button type="button" class="linkbtn" data-dpt="${t.id}">Data e repetição</button><button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>`:''}
+    ${ab?`<div class="qa"><label class="qurg"><input type="checkbox" data-qurg="${t.id}" ${t.urgente?'checked':''}>Urgente</label><button type="button" class="linkbtn" data-edit="${t.id}">Editar</button><button type="button" class="linkbtn" data-del="${t.id}">Apagar</button></div>`:''}
     <div class="acts"><button type="button" class="btn feito" data-done="${t.id}">Feito</button><button type="button" class="btn relo" data-adiar="${t.id}" aria-expanded="${UI.adiar===t.id}" aria-label="Adiar">${I_RELO}</button></div>
     ${UI.adiar===t.id?`<div class="adiar"><span>Sem pressa. Quando volta?</span><div class="opts"><button type="button" class="chip" data-adn="${t.id}|1">Amanhã</button><button type="button" class="chip" data-adn="${t.id}|3">Em 3 dias</button><button type="button" class="chip" data-adn="${t.id}|7">Semana que vem</button></div></div>`:''}
    </article>`;
@@ -1706,18 +1709,19 @@ function viewAgendas(){
  const semDia=S.fantasmas.filter(g=>on[g.cal]&&!g.datas.length&&addD(g.semana,6)>=iso(dia(start))&&g.semana<=fim0);
  app.innerHTML=head()+`<section class="view">
   <div><h1>Nossas <em>agendas</em></h1></div>
-  <div class="cals">${CALS.map(c=>`<button type="button" class="cal ${on[c.id]?'':'off'}" data-cal="${c.id}" aria-pressed="${!!on[c.id]}" style="--c:var(--${c.c})"><span class="sw"></span><span><b>${c.nome}</b></span></button>`).join('')}</div>
   ${NG?ghForm(NG):''}${NE?`<form class="card form" id="evForm"><h2>Novo compromisso</h2>
     <label>O quê<input id="evT" value="${esc(NE.titulo)}" placeholder="ex.: vacina da gatinha" required></label>
     <div><div class="hint" style="margin-bottom:6px">Em qual agenda</div><div class="opts" style="padding:0">${CALS.map(c=>`<button type="button" class="chip ${NE.cal===c.id?'on':''}" data-evcal="${c.id}"><span class="dot" style="--c:var(--${c.c})"></span>${c.nome}</button>`).join('')}</div></div>
     <div class="two"><label>Dia<input type="date" id="evD" value="${NE.data}" required></label><label>Hora (opcional)<input type="time" id="evH" value="${NE.hora}"></label></div>
     <div class="btns" style="display:flex;gap:10px"><button class="btn" type="submit" style="flex:1">Guardar</button><button class="btn ghost" type="button" id="evCancel" style="flex:1">Cancelar</button></div>
-   </form>`:(NG?'':`<div style="display:flex;gap:10px"><button type="button" class="btn" id="evNew" style="flex:1">Novo compromisso</button><button type="button" class="btn ghost" id="ghNew" style="flex:1">Novo fantasminha</button></div>`)}
+   </form>`:''}
   <div style="margin:-6px 0 -4px">${ouvirBtn('gh')}</div>
   <div class="weeknav"><button type="button" class="btn ghost small" id="wPrev" ${start===0?'disabled':''} aria-label="Semana anterior">‹</button><b>${rot}</b><button type="button" class="btn ghost small" id="wNext" aria-label="Próxima semana">›</button></div>
-  ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
   <div class="stack">${dias.map(o=>{const d=dia(o),k=iso(d);const gs=S.fantasmas.filter(g=>on[g.cal]&&g.datas.includes(k));const es=evs.filter(e=>e.data===k).sort((a,b)=>(a.hora||'00').localeCompare(b.hora||'00'));const [a,b]=nomeDia(o,d);
    return`<div class="dayblock"><div class="dayhead"><b>${a}</b><span>${b}</span></div>${es.length?es.map(e=>{const c=C(e.cal);return`<button type="button" class="ev${jaPassou(e.data,e.hora)?' pas':''}" data-ev="${e.id}" style="--c:var(--${c.c});--c-ink:var(--${c.c}-ink)"><span class="h">${e.hora||'dia todo'}</span><span><span class="ti">${esc(e.titulo)}</span><br><span class="lb">${c.nome}</span></span></button>${UI.evOpen===e.id?`<div class="ev-acts"><a class="btn small ghost" href="${gcalLink(e)}" target="_blank" rel="noopener">Criar na Google Agenda</a><button type="button" class="btn small ghost" data-evdel="${e.id}">Apagar</button></div>`:''}`}).join(''):(gs.length?'':'<div class="free">Livre</div>')}${gs.map(ghCard).join('')}</div>`}).join('')}</div>
+  ${semDia.length?`<div class="stack"><div class="eyebrow">Ainda sem dia</div>${semDia.map(ghCard).join('')}</div>`:''}
+  <div class="cals">${CALS.map(c=>`<button type="button" class="cal ${on[c.id]?'':'off'}" data-cal="${c.id}" aria-pressed="${!!on[c.id]}" style="--c:var(--${c.c})"><span class="sw"></span><span><b>${c.nome}</b></span></button>`).join('')}</div>
+  ${NE||NG?'':`<div style="display:flex;gap:10px"><button type="button" class="btn" id="evNew" style="flex:1">Novo compromisso</button><button type="button" class="btn ghost" id="ghNew" style="flex:1">Novo fantasminha</button></div>`}
  </section>`;
  app.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const k=b.dataset.cal;on[k]=!on[k];if(!Object.values(on).some(Boolean))on[k]=true;saveUI();viewAgendas()});
  $('#wPrev').onclick=()=>{UI.agOff=Math.max(0,start-7);saveUI();viewAgendas()};
@@ -2372,10 +2376,10 @@ function viewHome(){
    ${prox.length?`<div class="hl zebra">${prox.slice(0,5).map(x=>`<div class="it ${x.k}${x.pas?' pas':''}"><span class="w dtc">${esc(x.k==='gh'?(x.w||diaRot(x.d)):diaRot(x.d))}${x.h&&x.k!=='gh'?'<br><small>'+esc(fmtH(x.h))+'</small>':''}</span><span class="tx">${esc(x.t)}${x.k==='gh'?' <span class="hint">· talvez</span>':''}</span></div>`).join('')}</div>${prox.length>5?`<span class="hint">e mais ${prox.length-5}</span>`:''}`:'<p style="margin:0;color:var(--muted)">Nada marcado por enquanto.</p>'}
    <button type="button" class="linkbtn" data-goto="agendas" style="align-self:flex-start">Ver nas agendas</button>
   </div>`,
-  livre:`<div class="hc tone t-livre"><div class="hh"><span class="eyebrow">Tempo livre agora</span></div>
-   ${livre.length?`<div class="hl">${livre.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span>${t.urgente?'<span class="urg">Urgente</span>':emDias(t)?`<span class="hint">${esc(emDias(t).toLowerCase())}</span>`:''}</div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada esperando. Aproveite.</p>'}
-   <button type="button" class="btn small" data-goto="livre" style="align-self:flex-start">Abrir Tempo livre</button>
-  </div>`,
+  livre:(()=>{const u=livre.filter(t=>t.urgente),n=livre.length;return`<div class="hc tone t-livre hgo" data-goto="livre" role="button" tabindex="0" aria-label="Abrir Tempo livre"><div class="hh"><span class="eyebrow">Tempo livre agora</span><span class="hgo-seta" aria-hidden="true">›</span></div>
+   ${u.length?`<div class="hl">${u.map(t=>`<div class="it">${dot(t.frente)}<span class="tx">${esc(t.texto)}</span><span class="urg">Urgente</span></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">Nada urgente agora. Bom sinal.</p>'}
+   <span class="hint">${n?(n-u.length?`${u.length?'E mais ':''}${n-u.length} ${n-u.length===1?'coisa':'coisas'} no Tempo livre`:''):'Nada esperando. Aproveite.'}</span>
+  </div>`})(),
   cola:`<div class="hc tone t-alerta"><div class="hh"><span class="eyebrow">Cola rápida</span></div>
    <p style="margin:0;font-size:15px${rot.length?'':';color:var(--muted)'}">${rot.length===1?'1 rotina chegou':rot.length+' rotinas chegaram'} hoje</p>
    <div class="hchips">${S.refs.slice(0,4).map(r=>`<button type="button" class="chip" data-hcola="${r.id}">${esc(rcat(r.cat))}: ${esc(r.titulo)}</button>`).join('')}</div>
